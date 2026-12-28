@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>HANG GLIDER</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="rotate-overlay" role="status" aria-live="polite">
+    <div class="rotate-box">
+      <p class="rotate-title">HANG GLIDER</p>
+      <p class="rotate-msg">ROTATE DEVICE TO LANDSCAPE TO FLY</p>
+    </div>
+  </div>
+
+  <div class="c64-bezel">
+    <header class="bezel-header">
+      <div class="brand-badge">
+        <span class="power-led" aria-hidden="true"></span>
+        <h1>HANG GLIDER</h1>
+      </div>
+      <div class="toolbar" role="toolbar" aria-label="Game controls">
+        <button id="btn-start" type="button" aria-label="Start or restart">START</button>
+        <button id="btn-pause" type="button" aria-pressed="false">PAUSE</button>
+        <button id="btn-menu" type="button">MENU</button>
+        <button id="btn-wing" type="button" aria-pressed="false">WING: HANG GLIDER</button>
+        <button id="btn-units" type="button">MPH</button>
+        <button id="btn-gfx" type="button" aria-pressed="false">GFX: MODERN</button>
+        <button id="btn-sound" type="button" aria-pressed="false">SOUND: ON</button>
+      </div>
+    </header>
+
+    <main class="screen-housing">
+      <div class="crt-frame">
+        <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="Hang Glider game screen. Use Left and Right arrow keys to turn the glider, Up and Down arrows to adjust pitch, and Space or Enter to launch." style="image-rendering: auto;"></canvas>
+      </div>
+
+      <div class="touch-controls" aria-label="Touch game controls">
+        <div class="touch-cluster touch-left">
+          <button id="touch-left" type="button" class="touch-btn" aria-label="Turn Left">◀</button>
+          <button id="touch-right" type="button" class="touch-btn" aria-label="Turn Right">▶</button>
+        </div>
+        <div class="touch-cluster touch-right">
+          <div class="touch-pitch">
+            <button id="touch-up" type="button" class="touch-btn touch-sm" aria-label="Flare or Menu Up">▲</button>
+            <button id="touch-down" type="button" class="touch-btn touch-sm" aria-label="Dive or Menu Down">▼</button>
+          </div>
+          <button id="touch-action" type="button" class="touch-btn touch-go" aria-label="Launch or Start">GO</button>
+        </div>
+      </div>
+
+      <div id="sr-status" class="visually-hidden" aria-live="polite"></div>
+    </main>
+
+    <dialog id="net-dialog" class="net-dialog" aria-labelledby="net-dialog-title">
+      <div class="net-dialog-inner">
+        <h2 id="net-dialog-title">NETWORK 2P RACE (WI-FI / P2P)</h2>
+        <p class="net-hint">Connect two devices on the same Wi-Fi or internet using a 4-character room code.</p>
+        <div class="net-actions">
+          <button id="btn-net-host" type="button">HOST GAME (GET CODE)</button>
+          <div class="net-join-row">
+            <label for="net-code-input" class="visually-hidden">4-character room code</label>
+            <input id="net-code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
+            <button id="btn-net-join" type="button">JOIN</button>
+          </div>
+        </div>
+        <p id="net-status" class="net-status" role="status" aria-live="polite">READY</p>
+        <div class="net-footer">
+          <button id="btn-net-cancel" type="button">CANCEL</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="guide-dialog" class="net-dialog guide-dialog" aria-labelledby="guide-dialog-title">
+      <div class="net-dialog-inner guide-inner">
+        <div class="guide-header">
+          <h2 id="guide-dialog-title">HANG GLIDER — PILOT GUIDE</h2>
+          <button id="btn-guide-close-top" type="button" class="guide-close-x" aria-label="Close guide">✕</button>
+        </div>
+        <div class="guide-body">
+          <section class="guide-section">
+            <h3>OBJECTIVE</h3>
+            <p>Launch from the cliff, fly outbound around the <strong>Turn Pylon</strong>, and race back to the <strong>Start/Finish Pylon</strong> for the fastest elapsed time. Once you cross the finish pylon, the timer stops—land safely on the desert floor or the flat top of the launch cliff.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>FLIGHT CONTROLS</h3>
+            <ul>
+              <li><strong>Turn (← / → or A / D):</strong> Reverse heading. Turning back and forth inside a thermal triggers an extra climb boost.</li>
+              <li><strong>Dive (↓ or S):</strong> Pitch nose down to accelerate. The longer you dive, the more speed and momentum you build.</li>
+              <li><strong>Flare (↑ or W):</strong> Pitch up to slow down. Flaring out of a fast dive converts speed into a zoom-climb bump. Holding flare too long slows to stall speed (18 MPH hang glider, 15 MPH paraglider)—your wing will buffet as a warning before stalling into a nose-drop recovery (~1s hang glider, ~1.5s paraglider, which also loses twice the height).</li>
+              <li><strong>Shortcuts:</strong> <code>SPACE</code> Launch/Pause · <code>M</code> Mute · <code>G</code> Modern/Retro GFX · <code>?</code> Open Guide.</li>
+            </ul>
+          </section>
+
+          <section class="guide-section">
+            <h3>CLASSIC OR SET SPEED CONTROLS</h3>
+            <p>Choose <strong>CONTROLS</strong> on the main menu (or press <code>C</code> there). <strong>Classic</strong> works as described above: speed returns to trim when you let go. With <strong>Set Speed</strong>, tap ↓ or ↑ to fly 1 MPH faster or slower, or hold to keep changing; the wing then holds that speed. Press <code>T</code>, or ↑ and ↓ together, for trim speed. Turning inside a thermal also returns you to trim. Faster flight sinks more, slowing down from a fast glide gains height, and slowing too much will stall the wing.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>CHOOSE YOUR WING</h3>
+            <p>Use the <strong>WING</strong> button to pick a wing before launch. The <strong>hang glider</strong> is faster, glides 12:1 and copes better with headwinds. The <strong>paraglider</strong> is slower and glides 10:1, but sinks more gently and climbs slightly better in thermals. Changing wings mid-flight takes effect at your next launch.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>THERMALS (RISING AIR)</h3>
+            <p>Blue-and-white rising columns of warm air lift your glider. The bright white <strong>center core</strong> gives the strongest lift, while the outer edges are weaker. Most thermals form beneath clouds—watch for <strong>cloud streets</strong> (rows of aligned clouds) for consecutive lift, plus occasional open-sky "blue thermals." Listen for the whoosh when a new thermal forms nearby, and turn back and forth in the core to climb fast.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>SINK ZONES (SINKING AIR)</h3>
+            <p>Purple downward-moving columns represent sinking air that pulls your glider down rapidly. <strong>Tip:</strong> Dive (<code>↓</code>) to sprint through sink zones quickly instead of lingering in them.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>WIND &amp; RIDGE LIFT</h3>
+            <p>Check <code>WND</code> on the HUD (<code>&gt;</code> tailwind, <code>&lt;</code> headwind). When wind blows against the <strong>windward</strong> slope of a mountain, it creates rising <strong>ridge lift</strong> (shown by faint rising wisps) that helps you climb over peaks. The downwind (leeward) side produces sink.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>HAZARDS</h3>
+            <ul>
+              <li><strong>Storm Clouds &amp; Lightning:</strong> Black storm clouds generate the strongest thermals, but flying in the top half of the sky underneath one builds static charge until lightning strikes. Watch for pre-strike sparks and crackling—dive below halfway or sprint past.</li>
+              <li><strong>Dust Devils:</strong> Swirling yellow/orange desert vortices near the ground that toss your glider into a tumble.</li>
+              <li><strong>Mountains &amp; Cliff Face:</strong> Hitting a mountain slope or cliff face causes a crash (landing gently on the flat cliff top is safe).</li>
+            </ul>
+          </section>
+
+          <section class="guide-section">
+            <h3>HUD &amp; GAME MODES</h3>
+            <p><code>AS</code> is Airspeed, <code>GS</code> is Groundspeed (use the <strong>MPH / KM/H</strong> button to change units), and the vertical speed arrow (<code>+</code>/<code>-</code>) shows climb/sink rate. In <strong>Vario Mode</strong>, thermals, sink, and the vertical speed readout are hidden—fly by audio variometer beeps (high/fast = climbing, low/slow = sinking) and watch for <strong>soaring birds</strong> circling in roughly half of the thermals. In <strong>Network 2P Race</strong>, the Host's Vario, Difficulty, and Series settings sync automatically to the Guest.</p>
+          </section>
+        </div>
+        <div class="net-footer">
+          <button id="btn-guide-close" type="button">CLOSE</button>
+        </div>
+      </div>
+    </dialog>
+
+    <footer class="bezel-footer">
+      <ul class="controls-legend">
+        <li><kbd>SPACE</kbd> Launch / Pause</li>
+        <li><kbd>←</kbd><kbd>→</kbd> P1 Turn (<kbd>↑</kbd><kbd>↓</kbd> Flare/Dive)</li>
+        <li class="desktop-only"><kbd>A</kbd><kbd>D</kbd> P2 Turn (<kbd>W</kbd><kbd>S</kbd> Flare/Dive)</li>
+        <li><kbd>M</kbd> Mute</li>
+      </ul>
+    </footer>
+  </div>
+
+  <script src="./src/peerjs.min.js"></script>
+  <script type="module" src="./src/game.js"></script>
+
+
+</body></html>
