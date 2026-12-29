@@ -123,13 +123,14 @@ Custom gliders and courses are stored in the browser that made them. Nothing is 
 | `src/sprites.js` | Paraglider drawings, valley and alpine scenery, lakes and towns |
 | `index.html`, `style.css` | New buttons, dialogs and guide sections; bigger picture |
 | `workshop.html`, `workshop.css` | New: the Workshop page |
-| `src/net.js`, `src/audio.js`, `src/palette.js`, `src/peerjs.min.js` | Nothing |
+| `src/net.js`, `src/relay-settings.js` | A relay server of your own can be set, and a failed connection now says why |
+| `src/audio.js`, `src/palette.js`, `src/peerjs.min.js` | Nothing |
 
 Network messages now include each player's wing and the course. If the host picks a custom course, it is sent to the other player. A custom glider is not sent: the other player sees it as an ordinary hang glider or paraglider. Both players should run this same version.
 
 ## Not tested yet
 
-- Network races between two computers
+- Network races between two computers. The first try found the room but could not connect. The two relay servers built into PeerJS no longer exist, so `src/relay-settings.js` now takes a relay account of your own
 - Touch controls on a phone or tablet
 
 The two-player modes on one computer have only been checked for errors, not played properly.

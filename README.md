@@ -31,4 +31,6 @@ The game has to be served by a small web server. Opening `index.html` by double-
 - `src/workshop.js` - glider editor
 - `src/course-editor.js`, `src/course-check.js` - course editor and Check Course
 - `src/sprites.js` - drawing
-- `src/audio.js`, `src/net.js`, `src/palette.js`, `src/peerjs.min.js` - unchanged from the original
+- `src/net.js` - network races
+- `src/relay-settings.js` - the relay server used when two computers cannot reach each other directly
+- `src/audio.js`, `src/palette.js`, `src/peerjs.min.js` - unchanged from the original
