@@ -1,28 +1,114 @@
 import { C64 } from './palette.js';
 import { CLIFF_X, CLIFF_Y, GROUND_Y, HUD_H, SCREEN_H, SCREEN_W, WINGS } from './levels.js';
 
+// Scenery colours. 'desert' is the original look.
+const THEMES = {
+  desert: {
+    ground: ['#c45238', '#9e3b28', '#6b2217'],
+    cliff: ['#c46a3b', '#8f4426', '#5e2816'],
+    groundRim: '#e07a52',
+    ripple: 'rgba(244, 178, 122, 0.35)',
+    midHill: '#a85a40',
+    mountainBase: '#6b271c',
+    mountainLit: '#b54e34',
+    mountainFace: '#9c402a',
+    mountainHighlight: '#e08558',
+    cliffRim: '#e89d68',
+    cliffStrata: 'rgba(232, 157, 104, 0.3)',
+    retroGround: C64.RED,
+    retroRim: C64.LIGHT_RED,
+    retroDither: C64.ORANGE,
+    retroMountain: C64.BROWN,
+    retroMountainLit: C64.ORANGE,
+    retroPeak: C64.LIGHT_RED,
+    retroCliffRim: C64.ORANGE,
+  },
+  valley: {
+    sky: ['#2563ad', '#5b9bd8', '#a9d3ee', '#e4f1ea'],
+    ground: ['#6aa84f', '#4d8a3e', '#2f5e2a'],
+    cliff: ['#8d9078', '#6b6f5a', '#454a3c'],
+    groundRim: '#93cc6b',
+    ripple: 'rgba(196, 232, 150, 0.35)',
+    farRidge: '#7fa3bd',
+    midHill: '#5f9460',
+    mountainBase: '#35552f',
+    mountainLit: '#5b8c47',
+    mountainFace: '#4a773b',
+    mountainHighlight: '#b3b097',
+    cliffRim: '#86bf5e',
+    cliffStrata: 'rgba(214, 218, 194, 0.25)',
+    trees: true,
+    retroGround: C64.GREEN,
+    retroRim: C64.LIGHT_GREEN,
+    retroDither: C64.BROWN,
+    retroMountain: C64.BROWN,
+    retroMountainLit: C64.GREEN,
+    retroPeak: C64.LIGHT_GREEN,
+    retroCliffRim: C64.LIGHT_GREEN,
+  },
+  alpine: {
+    sky: ['#174f9e', '#4488cf', '#9cc9ec', '#e8f2f7'],
+    ground: ['#6fa35a', '#4c7f45', '#2c5230'],
+    cliff: ['#9aa0a6', '#6c737b', '#434a52'],
+    groundRim: '#a3cc7f',
+    ripple: 'rgba(208, 232, 176, 0.3)',
+    farRidge: '#7b93b0',
+    midHill: '#3f6b4c',
+    mountainBase: '#434c57',
+    mountainLit: '#7d8792',
+    mountainFace: '#606a76',
+    mountainHighlight: '#a9b2bb',
+    cliffRim: '#f4f8fb',
+    cliffStrata: 'rgba(225, 232, 238, 0.22)',
+    trees: true,
+    snow: true,
+    retroGround: C64.GREEN,
+    retroRim: C64.LIGHT_GREEN,
+    retroDither: C64.BROWN,
+    retroMountain: C64.DARK_GREY,
+    retroMountainLit: C64.GREY,
+    retroPeak: C64.WHITE,
+    retroCliff: C64.DARK_GREY,
+    retroCliffRim: C64.WHITE,
+  },
+};
+
+function getTheme(level) {
+  return THEMES[level.theme] || THEMES.desert;
+}
+
 const gradientCache = new WeakMap();
 
-function getCachedGradients(ctx, levelId) {
+function getCachedGradients(ctx, level) {
   let entry = gradientCache.get(ctx);
   if (!entry) {
-    const desertGrad = ctx.createLinearGradient(0, GROUND_Y, 0, SCREEN_H);
-    desertGrad.addColorStop(0, '#c45238');
-    desertGrad.addColorStop(0.25, '#9e3b28');
-    desertGrad.addColorStop(1, '#6b2217');
-
-    const cliffGrad = ctx.createLinearGradient(0, CLIFF_Y, 0, GROUND_Y);
-    cliffGrad.addColorStop(0, '#c46a3b');
-    cliffGrad.addColorStop(0.4, '#8f4426');
-    cliffGrad.addColorStop(1, '#5e2816');
-
-    entry = { skies: {}, desertGrad, cliffGrad };
+    entry = { skies: {}, grounds: {}, cliffs: {} };
     gradientCache.set(ctx, entry);
   }
-  const skyKey = levelId === 1 ? 1 : (levelId === 2 ? 2 : 3);
+  const theme = getTheme(level);
+  const themeKey = THEMES[level.theme] ? level.theme : 'desert';
+  if (!entry.grounds[themeKey]) {
+    const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, SCREEN_H);
+    groundGrad.addColorStop(0, theme.ground[0]);
+    groundGrad.addColorStop(0.25, theme.ground[1]);
+    groundGrad.addColorStop(1, theme.ground[2]);
+    entry.grounds[themeKey] = groundGrad;
+
+    const cliffGrad = ctx.createLinearGradient(0, level.cliffY ?? CLIFF_Y, 0, GROUND_Y);
+    cliffGrad.addColorStop(0, theme.cliff[0]);
+    cliffGrad.addColorStop(0.4, theme.cliff[1]);
+    cliffGrad.addColorStop(1, theme.cliff[2]);
+    entry.cliffs[themeKey] = cliffGrad;
+  }
+  const skyKey = theme.sky ? themeKey : level.id === 1 ? 1 : level.id === 2 ? 2 : 3;
   if (!entry.skies[skyKey]) {
     const skyGrad = ctx.createLinearGradient(0, HUD_H, 0, GROUND_Y);
-    if (skyKey === 1) {
+    if (theme.sky) {
+      skyGrad.addColorStop(0, theme.sky[0]);
+      skyGrad.addColorStop(0.55, theme.sky[1]);
+      skyGrad.addColorStop(0.85, theme.sky[2]);
+      skyGrad.addColorStop(1, theme.sky[3]);
+    } else if (skyKey === 1) {
       skyGrad.addColorStop(0, '#1e3c78');
       skyGrad.addColorStop(0.58, '#4a7ec7');
       skyGrad.addColorStop(0.86, '#93c4e8');
@@ -42,22 +128,235 @@ function getCachedGradients(ctx, levelId) {
   }
   return {
     skyGrad: entry.skies[skyKey],
-    desertGrad: entry.desertGrad,
-    cliffGrad: entry.cliffGrad,
+    groundGrad: entry.grounds[themeKey],
+    cliffGrad: entry.cliffs[themeKey],
   };
+}
+
+// Lake surface. Water fills the ground strip between the shores.
+function drawLakes(ctx, level, camX, style) {
+  const t = performance.now() / 1000;
+  for (const lake of level.lakes || []) {
+    const left = Math.max(-10, lake.x0 - camX);
+    const right = Math.min(SCREEN_W + 10, lake.x1 - camX);
+    if (right <= -10 || left >= SCREEN_W + 10) continue;
+
+    if (style === 'modern') {
+      // Sandy banks sloping into the water
+      ctx.fillStyle = '#d9c48c';
+      ctx.fillRect(left - 5, GROUND_Y, right - left + 10, 3);
+      ctx.fillStyle = '#2b7fb8';
+      ctx.fillRect(left, GROUND_Y, right - left, 5);
+      ctx.fillStyle = '#1f659c';
+      ctx.fillRect(left, GROUND_Y + 5, right - left, SCREEN_H - GROUND_Y - 5);
+      ctx.fillStyle = '#a8dcf2';
+      ctx.fillRect(left, GROUND_Y, right - left, 1);
+    } else {
+      ctx.fillStyle = C64.LIGHT_BLUE;
+      ctx.fillRect(Math.round(left), GROUND_Y, Math.round(right - left), SCREEN_H - GROUND_Y);
+      ctx.fillStyle = C64.CYAN;
+      ctx.fillRect(Math.round(left), GROUND_Y, Math.round(right - left), 1);
+    }
+
+    // Drifting glints
+    ctx.fillStyle = style === 'modern' ? 'rgba(214, 242, 255, 0.55)' : C64.CYAN;
+    for (let wx = lake.x0 + 8; wx < lake.x1 - 14; wx += 23) {
+      const gx = wx - camX + Math.sin(t * 0.9 + wx) * 4;
+      if (gx < -12 || gx > SCREEN_W) continue;
+      ctx.fillRect(style === 'modern' ? gx : Math.round(gx), GROUND_Y + 3 + ((wx * 7) % 3) * 3, 8, 1);
+    }
+
+    // A sailboat for scale
+    const bx = lake.x0 + (lake.x1 - lake.x0) * 0.45 - camX;
+    if (bx > -12 && bx < SCREEN_W + 12) {
+      const by = GROUND_Y + 2 + Math.sin(t * 1.6) * 0.4;
+      ctx.fillStyle = style === 'modern' ? '#7a4a2b' : C64.BROWN;
+      ctx.fillRect(bx - 5, by - 2, 10, 2);
+      ctx.fillStyle = style === 'modern' ? '#fbfbf5' : C64.WHITE;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 13);
+      ctx.lineTo(bx + 5, by - 3);
+      ctx.lineTo(bx, by - 3);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+// Water drawn over a wreck, so it looks partly sunk
+export function drawWaterOverlay(ctx, level, camX, style = 'modern') {
+  for (const lake of level.lakes || []) {
+    const left = Math.max(0, lake.x0 - camX);
+    const right = Math.min(SCREEN_W, lake.x1 - camX);
+    if (right <= left) continue;
+    ctx.fillStyle = style === 'modern' ? 'rgba(43, 127, 184, 0.7)' : C64.LIGHT_BLUE;
+    ctx.fillRect(left, GROUND_Y + 2, right - left, SCREEN_H - GROUND_Y - 2);
+  }
+}
+
+// Scattered conifers on open ground. Decoration only.
+function drawTrees(ctx, level, camX) {
+  const spacing = 46;
+  for (let i = Math.floor(camX / spacing) - 1; i * spacing < camX + SCREEN_W + spacing; i++) {
+    const wx = i * spacing + ((i * 29) % 31);
+    if (i < 2 || (i * 7) % 5 === 0 || wx > level.pylonX - 60) continue;
+    if ((level.lakes || []).some((l) => wx > l.x0 - 14 && wx < l.x1 + 14)) continue;
+    if ((level.towns || []).some((t) => wx > t.x0 - 8 && wx < t.x1 + 8)) continue;
+    if (level.mountains.some((m) => Math.abs(wx - m.x) < m.halfW * 1.1)) continue;
+    const x = wx - camX;
+    const h = 7 + ((i * 13) % 5);
+    ctx.fillStyle = '#5a3d25';
+    ctx.fillRect(x - 0.6, GROUND_Y - 2, 1.2, 2);
+    ctx.fillStyle = (i % 2) === 0 ? '#2c5a34' : '#376b3a';
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y - h);
+    ctx.lineTo(x + 3, GROUND_Y - 1.5);
+    ctx.lineTo(x - 3, GROUND_Y - 1.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// Lakeside town: [offset, width, wall height, roof height, wall colour, roof colour]. Decoration only.
+const TOWN_HOUSES = [
+  [0, 13, 7, 5, '#efe6d2', '#a8483a'],
+  [17, 11, 9, 5, '#e3cfae', '#7b4a35'],
+  [31, 15, 7, 6, '#f4f0e6', '#b4553f'],
+  [50, 11, 12, 5, '#d9b98c', '#8f3f34'],
+  // Church stands at offset 65 to 87
+  [91, 12, 9, 5, '#f1e4c8', '#a8483a'],
+  [106, 16, 8, 6, '#dfe3e2', '#5f6f7d'],
+  [125, 11, 11, 5, '#efd9b4', '#b4553f'],
+  [140, 14, 7, 5, '#f4f0e6', '#7b4a35'],
+];
+
+function drawGabledHouse(ctx, x, w, wallH, roofH, wall, roof) {
+  ctx.fillStyle = wall;
+  ctx.fillRect(x, GROUND_Y - wallH, w, wallH);
+  ctx.fillStyle = roof;
+  ctx.beginPath();
+  ctx.moveTo(x - 1, GROUND_Y - wallH);
+  ctx.lineTo(x + w / 2, GROUND_Y - wallH - roofH);
+  ctx.lineTo(x + w + 1, GROUND_Y - wallH);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTowns(ctx, level, camX, style) {
+  const modern = style === 'modern';
+  for (const town of level.towns || []) {
+    const tx = modern ? town.x0 - camX : Math.round(town.x0 - camX);
+    if (tx > SCREEN_W + 10 || tx + (town.x1 - town.x0) < -10) continue;
+
+    TOWN_HOUSES.forEach(([dx, w, wallH, roofH, wall, roof], i) => {
+      const x = tx + dx;
+      drawGabledHouse(ctx, x, w, wallH, roofH, modern ? wall : i % 2 ? C64.LIGHT_GREY : C64.WHITE, modern ? roof : C64.RED);
+      ctx.fillStyle = modern ? '#4b5a68' : C64.BLUE;
+      for (let wx = x + 2; wx + 2 <= x + w - 1; wx += 4) {
+        for (let wy = GROUND_Y - wallH + 2; wy < GROUND_Y - 4; wy += 4) ctx.fillRect(wx, wy, 2, 2);
+      }
+      ctx.fillStyle = modern ? '#6b4a33' : C64.BROWN;
+      ctx.fillRect(x + Math.floor(w / 2) - 1, GROUND_Y - 3, 2, 3);
+    });
+
+    // Church with a steeple
+    const cx = tx + 65;
+    const stone = modern ? '#e9e4d6' : C64.WHITE;
+    const slate = modern ? '#46545f' : C64.DARK_GREY;
+    drawGabledHouse(ctx, cx + 7, 15, 9, 6, stone, slate);
+    ctx.fillStyle = stone;
+    ctx.fillRect(cx, GROUND_Y - 17, 8, 17);
+    ctx.fillStyle = slate;
+    ctx.beginPath();
+    ctx.moveTo(cx - 1, GROUND_Y - 17);
+    ctx.lineTo(cx + 4, GROUND_Y - 28);
+    ctx.lineTo(cx + 9, GROUND_Y - 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(cx + 3, GROUND_Y - 14, 2, 3);
+    ctx.fillRect(cx + 11, GROUND_Y - 6, 2, 4);
+    ctx.fillRect(cx + 16, GROUND_Y - 6, 2, 4);
+
+    // Jetty reaching into the lake
+    const lake = (level.lakes || []).find((l) => Math.abs(l.x0 - town.x1) < 60);
+    if (lake) {
+      const jx = lake.x0 - camX;
+      ctx.fillStyle = modern ? '#7d5a3c' : C64.BROWN;
+      ctx.fillRect(jx - 4, GROUND_Y - 1, 24, 1.5);
+      for (let p = 4; p <= 18; p += 7) ctx.fillRect(jx + p, GROUND_Y - 1, 1, 5);
+    }
+  }
+}
+
+// Goal line for straight-out courses: a chequered gate, with a faint line up to the clouds
+function drawGoal(ctx, level, camX, style) {
+  const px = style === 'modern' ? level.pylonX - camX : Math.round(level.pylonX - camX);
+  if (px < -120 || px > SCREEN_W + 30) return;
+  const modern = style === 'modern';
+  const topY = GROUND_Y - 40;
+
+  ctx.fillStyle = modern ? 'rgba(255, 255, 255, 0.4)' : C64.WHITE;
+  for (let y = HUD_H + 4; y < topY; y += 8) ctx.fillRect(px - 0.5, y, 1, 3);
+
+  ctx.fillStyle = modern ? '#f5f7fa' : C64.WHITE;
+  ctx.fillRect(px - 18, topY, 2, 40);
+  ctx.fillRect(px + 16, topY, 2, 40);
+  ctx.fillRect(px - 18, topY, 36, 8);
+  ctx.fillStyle = modern ? '#1d232e' : C64.BLACK;
+  for (let i = 0; i < 9; i++) ctx.fillRect(px - 18 + i * 4, topY + (i % 2) * 4, 4, 4);
+
+  // Wind flag in the landing field
+  const fx = px + 90;
+  const wDir = level.windX >= 0 ? 1 : -1;
+  ctx.fillStyle = modern ? '#e6edf5' : C64.WHITE;
+  ctx.fillRect(fx - 0.5, GROUND_Y - 22, 1, 22);
+  ctx.fillStyle = modern ? '#e6392f' : C64.YELLOW;
+  ctx.fillRect(wDir > 0 ? fx + 0.5 : fx - 9.5, GROUND_Y - 22, 9, 4);
+}
+
+// Distant snow-capped range behind the alpine foothills
+function drawFarPeaks(ctx, farPx) {
+  const spacing = 44;
+  const first = Math.floor(farPx / spacing) - 1;
+  for (let idx = first; idx * spacing < farPx + SCREEN_W + spacing; idx++) {
+    const x = idx * spacing - farPx + (Math.abs(idx * 17) % 15);
+    const h = 38 + (Math.abs(idx * 23 + 5) % 24);
+    const w = 30 + (Math.abs(idx * 11) % 10);
+    const top = GROUND_Y - h;
+    ctx.fillStyle = idx % 2 ? '#8aa1bc' : '#7b93b0';
+    ctx.beginPath();
+    ctx.moveTo(x - w, GROUND_Y);
+    ctx.lineTo(x, top);
+    ctx.lineTo(x + w, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+    // Snow cap with a ragged lower edge, following the slopes
+    const d = h * 0.36;
+    const half = (w * d) / h;
+    ctx.fillStyle = '#eef4fa';
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x + half, top + d);
+    ctx.lineTo(x + half * 0.4, top + d * 0.72);
+    ctx.lineTo(x, top + d * 1.05);
+    ctx.lineTo(x - half * 0.45, top + d * 0.7);
+    ctx.lineTo(x - half, top + d);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 export function drawBackground(ctx, level, camX, style = 'modern') {
   if (style === 'modern') {
     // 16-bit SNES-style sky gradient + warm desert horizon
-    ctx.fillStyle = getCachedGradients(ctx, level.id).skyGrad;
+    ctx.fillStyle = getCachedGradients(ctx, level).skyGrad;
     ctx.fillRect(0, HUD_H, SCREEN_W, SCREEN_H - HUD_H);
 
     // Far parallax ridge layer (slowest)
     const farPx = camX * 0.14;
     const farOff = ((farPx % 32) + 32) % 32;
     const farBaseIdx = Math.floor(farPx / 32);
-    ctx.fillStyle = level.id === 2 ? '#594270' : '#5878a8';
+    ctx.fillStyle = getTheme(level).farRidge || (level.id === 2 ? '#594270' : '#5878a8');
     ctx.beginPath();
     ctx.moveTo(0, GROUND_Y);
     for (let k = -1; k <= Math.ceil(SCREEN_W / 32) + 1; k++) {
@@ -68,6 +367,7 @@ export function drawBackground(ctx, level, camX, style = 'modern') {
     ctx.lineTo(SCREEN_W, GROUND_Y);
     ctx.closePath();
     ctx.fill();
+    if (getTheme(level).snow) drawFarPeaks(ctx, farPx);
 
     // Mid parallax desert mesas & dunes
     const midPx = camX * 0.28;
@@ -91,7 +391,7 @@ export function drawBackground(ctx, level, camX, style = 'modern') {
         ctx.fillStyle = '#c46f4e';
         ctx.fillRect(bx - 14, GROUND_Y - h, 28, 2);
       } else {
-        ctx.fillStyle = '#a85a40';
+        ctx.fillStyle = getTheme(level).midHill;
         ctx.beginPath();
         ctx.moveTo(bx - 30, GROUND_Y);
         ctx.quadraticCurveTo(bx - 6, GROUND_Y - h, bx + 4, GROUND_Y - h + 2);
@@ -137,16 +437,18 @@ export function drawBackground(ctx, level, camX, style = 'modern') {
 }
 
 export function drawTerrain(ctx, level, camX, style = 'modern') {
+  const theme = getTheme(level);
+  const cliffY = level.cliffY ?? CLIFF_Y;
   if (style === 'modern') {
     // 16-bit rich red desert floor with warm gradient & sand ripples
-    ctx.fillStyle = getCachedGradients(ctx, level.id).desertGrad;
+    ctx.fillStyle = getCachedGradients(ctx, level).groundGrad;
     ctx.fillRect(0, GROUND_Y, SCREEN_W, SCREEN_H - GROUND_Y);
 
-    ctx.fillStyle = '#e07a52';
+    ctx.fillStyle = theme.groundRim;
     ctx.fillRect(0, GROUND_Y, SCREEN_W, 1.5);
 
     // Subtle scrolling sand ripples (batched into one path)
-    ctx.fillStyle = 'rgba(244, 178, 122, 0.35)';
+    ctx.fillStyle = theme.ripple;
     const rippleOff = -(((camX % 18) + 18) % 18);
     ctx.beginPath();
     for (let x = rippleOff; x < SCREEN_W; x += 18) {
@@ -154,6 +456,10 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
       ctx.rect(x + 9, GROUND_Y + 8, 5, 1);
     }
     ctx.fill();
+
+    if (theme.trees) drawTrees(ctx, level, camX);
+    drawLakes(ctx, level, camX, style);
+    drawTowns(ctx, level, camX, style);
 
     // 16-bit rugged desert mountains (natural multi-ridge silhouettes, not pyramids)
     if (level.mountains) {
@@ -179,7 +485,7 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
         ];
 
         // Base shadowed rock mass
-        ctx.fillStyle = '#6b271c';
+        ctx.fillStyle = theme.mountainBase;
         ctx.beginPath();
         ctx.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) {
@@ -189,7 +495,7 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
         ctx.fill();
 
         // Sunlit left-facing slopes & shoulders
-        ctx.fillStyle = '#b54e34';
+        ctx.fillStyle = theme.mountainLit;
         ctx.beginPath();
         ctx.moveTo(pts[0][0], GROUND_Y);
         ctx.lineTo(pts[1][0], pts[1][1]);
@@ -203,7 +509,7 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
         ctx.fill();
 
         // Secondary sunlit sub-peak face on the right shoulder
-        ctx.fillStyle = '#9c402a';
+        ctx.fillStyle = theme.mountainFace;
         ctx.beginPath();
         ctx.moveTo(pts[6][0], pts[6][1]);
         ctx.lineTo(pts[7][0], pts[7][1]);
@@ -213,7 +519,7 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
         ctx.fill();
 
         // Warm ochre sunlit ridge highlights
-        ctx.fillStyle = '#e08558';
+        ctx.fillStyle = theme.mountainHighlight;
         ctx.beginPath();
         ctx.moveTo(pts[2][0], pts[2][1]);
         ctx.lineTo(pts[2][0] + 6, pts[2][1] + 5);
@@ -228,6 +534,33 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
         ctx.lineTo(mx - hw * 0.02, GROUND_Y - h * 0.55);
         ctx.closePath();
         ctx.fill();
+
+        if (theme.snow) {
+          // Snow on the summit and the right shoulder, bright on the lit side and blue in shadow
+          ctx.fillStyle = '#c9d8e8';
+          ctx.beginPath();
+          ctx.moveTo(pts[5][0], pts[5][1]);
+          ctx.lineTo(pts[6][0], pts[6][1]);
+          ctx.lineTo(pts[7][0], pts[7][1]);
+          ctx.lineTo(mx + hw * 0.5, GROUND_Y - h * 0.61);
+          ctx.lineTo(mx + hw * 0.38, GROUND_Y - h * 0.66);
+          ctx.lineTo(mx + hw * 0.28, GROUND_Y - h * 0.56);
+          ctx.lineTo(mx + hw * 0.16, GROUND_Y - h * 0.68);
+          ctx.lineTo(mx + hw * 0.04, GROUND_Y - h * 0.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(pts[5][0], pts[5][1]);
+          ctx.lineTo(pts[4][0], pts[4][1]);
+          ctx.lineTo(mx - hw * 0.2, GROUND_Y - h * 0.73);
+          ctx.lineTo(mx - hw * 0.14, GROUND_Y - h * 0.76);
+          ctx.lineTo(mx - hw * 0.09, GROUND_Y - h * 0.62);
+          ctx.lineTo(mx - hw * 0.03, GROUND_Y - h * 0.72);
+          ctx.lineTo(mx + hw * 0.04, GROUND_Y - h * 0.6);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
 
@@ -235,21 +568,28 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
     const cliffRight = CLIFF_X - camX;
     if (cliffRight + 20 > 0) {
       const cliffLeft = Math.max(0, 0 - camX);
-      ctx.fillStyle = getCachedGradients(ctx, level.id).cliffGrad;
+      ctx.fillStyle = getCachedGradients(ctx, level).cliffGrad;
       ctx.beginPath();
       ctx.moveTo(cliffLeft, GROUND_Y);
-      ctx.lineTo(cliffLeft, CLIFF_Y);
-      ctx.lineTo(cliffRight, CLIFF_Y);
+      ctx.lineTo(cliffLeft, cliffY);
+      ctx.lineTo(cliffRight, cliffY);
       ctx.lineTo(cliffRight + 16, GROUND_Y);
       ctx.closePath();
       ctx.fill();
 
       // Sandstone strata lines & sunlit rim
-      ctx.fillStyle = '#e89d68';
-      ctx.fillRect(cliffLeft, CLIFF_Y, Math.max(0, cliffRight - cliffLeft), 2);
-      ctx.fillStyle = 'rgba(232, 157, 104, 0.3)';
-      ctx.fillRect(cliffLeft, CLIFF_Y + 18, Math.max(0, cliffRight - cliffLeft + 3), 1.5);
-      ctx.fillRect(cliffLeft, CLIFF_Y + 40, Math.max(0, cliffRight - cliffLeft + 7), 1.5);
+      ctx.fillStyle = theme.cliffRim;
+      ctx.fillRect(cliffLeft, cliffY, Math.max(0, cliffRight - cliffLeft), 2);
+      ctx.fillStyle = theme.cliffStrata;
+      const strata = cliffY < CLIFF_Y ? [[20, 2], [45, 5], [70, 8], [96, 12]] : [[18, 3], [40, 7]];
+      for (const [dy, extra] of strata) {
+        ctx.fillRect(cliffLeft, cliffY + dy, Math.max(0, cliffRight - cliffLeft + extra), 1.5);
+      }
+    }
+
+    if (level.oneWay) {
+      drawGoal(ctx, level, camX, style);
+      return;
     }
 
     // Finish Pylon & Turn Pylon
@@ -280,16 +620,19 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
   }
 
   // Retro C64 flat red desert floor
-  ctx.fillStyle = C64.RED;
+  ctx.fillStyle = theme.retroGround;
   ctx.fillRect(0, GROUND_Y, SCREEN_W, SCREEN_H - GROUND_Y);
 
   // Crisp top desert rim + subtle pixel dither
-  ctx.fillStyle = C64.LIGHT_RED;
+  ctx.fillStyle = theme.retroRim;
   ctx.fillRect(0, GROUND_Y, SCREEN_W, 2);
-  ctx.fillStyle = C64.ORANGE;
+  ctx.fillStyle = theme.retroDither;
   for (let x = (Math.floor(camX) % 6 + 6) % 6; x < SCREEN_W; x += 6) {
     ctx.fillRect(x, GROUND_Y + 4, 2, 1);
   }
+
+  drawLakes(ctx, level, camX, style);
+  drawTowns(ctx, level, camX, style);
 
   // Desert mountains that must be cleared
   if (level.mountains) {
@@ -297,7 +640,7 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
       const mx = Math.round(m.x - camX);
       if (mx + m.halfW < -10 || mx - m.halfW > SCREEN_W + 10) continue;
 
-      ctx.fillStyle = C64.BROWN;
+      ctx.fillStyle = theme.retroMountain;
       ctx.beginPath();
       ctx.moveTo(mx - m.halfW, GROUND_Y);
       ctx.lineTo(mx, m.peakY);
@@ -306,7 +649,7 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
       ctx.fill();
 
       // Sunlit left slope highlight
-      ctx.fillStyle = C64.ORANGE;
+      ctx.fillStyle = theme.retroMountainLit;
       ctx.beginPath();
       ctx.moveTo(mx - m.halfW, GROUND_Y);
       ctx.lineTo(mx, m.peakY);
@@ -315,8 +658,19 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
       ctx.fill();
 
       // Crisp peak cap
-      ctx.fillStyle = C64.LIGHT_RED;
-      ctx.fillRect(mx - 3, m.peakY, 6, 3);
+      ctx.fillStyle = theme.retroPeak;
+      if (theme.snow) {
+        const capH = Math.round((GROUND_Y - m.peakY) * 0.25);
+        const capW = Math.round(m.halfW * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(mx, m.peakY);
+        ctx.lineTo(mx + capW, m.peakY + capH);
+        ctx.lineTo(mx - capW, m.peakY + capH);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(mx - 3, m.peakY, 6, 3);
+      }
     }
   }
 
@@ -324,18 +678,23 @@ export function drawTerrain(ctx, level, camX, style = 'modern') {
   const cliffRightScreen = Math.round(CLIFF_X - camX);
   if (cliffRightScreen + 20 > 0) {
     const cliffLeft = Math.max(0, Math.round(0 - camX));
-    ctx.fillStyle = C64.BROWN;
+    ctx.fillStyle = theme.retroCliff || C64.BROWN;
     ctx.beginPath();
     ctx.moveTo(cliffLeft, GROUND_Y);
-    ctx.lineTo(cliffLeft, CLIFF_Y);
-    ctx.lineTo(cliffRightScreen, CLIFF_Y);
+    ctx.lineTo(cliffLeft, cliffY);
+    ctx.lineTo(cliffRightScreen, cliffY);
     ctx.lineTo(cliffRightScreen + 16, GROUND_Y);
     ctx.closePath();
     ctx.fill();
 
     // Cliff top ledge highlight
-    ctx.fillStyle = C64.ORANGE;
-    ctx.fillRect(cliffLeft, CLIFF_Y, Math.max(0, cliffRightScreen - cliffLeft), 2);
+    ctx.fillStyle = theme.retroCliffRim;
+    ctx.fillRect(cliffLeft, cliffY, Math.max(0, cliffRightScreen - cliffLeft), 2);
+  }
+
+  if (level.oneWay) {
+    drawGoal(ctx, level, camX, style);
+    return;
   }
 
   // Finish Pylon (near home base) & Turn Pylon (far end)
@@ -671,12 +1030,12 @@ export function drawImpactPuffs(ctx, puffs, camX, style = 'modern') {
     if (px < -12 || px > SCREEN_W + 12) continue;
     const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
     if (style === 'modern') {
-      ctx.fillStyle = `rgba(235, 190, 145, ${alpha * 0.85})`;
+      ctx.fillStyle = p.water ? `rgba(214, 240, 252, ${alpha * 0.9})` : `rgba(235, 190, 145, ${alpha * 0.85})`;
       ctx.beginPath();
       ctx.arc(px, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillStyle = C64.LIGHT_RED;
+      ctx.fillStyle = p.water ? C64.WHITE : C64.LIGHT_RED;
       const sz = Math.max(2, Math.round(p.r));
       ctx.fillRect(Math.round(px - sz / 2), Math.round(p.y - sz / 2), sz, sz);
     }

@@ -42,7 +42,8 @@ export const DIFFICULTIES = [
   },
 ];
 
-// Flight characteristics per wing. Speeds are in MPH. Still-air sink rate = trimSpeed / glideRatio.
+// Flight characteristics per wing. Speeds are in MPH. Best glide is at trimSpeed unless
+// bestGlideSpeed is given (custom gliders).
 export const WINGS = {
   hang: {
     trimSpeed: 25, // Hands-off airspeed (AS on the HUD)
@@ -71,12 +72,13 @@ export const WINGS = {
 };
 
 // Speed polar for Set Speed controls: still-air sink rate at a steady airspeed.
-// A parabola whose best glide is exactly glideRatio at trimSpeed and which reaches
+// A parabola whose best glide is exactly glideRatio at best glide speed and which reaches
 // topSpeedSink at top speed. Minimum sink falls a little below trim speed.
 export function getPolarSink(wing, airspeed) {
-  const dv = airspeed - wing.trimSpeed;
+  const bestSpeed = wing.bestGlideSpeed ?? wing.trimSpeed;
+  const dv = airspeed - bestSpeed;
   const topSpeed = wing.trimSpeed + wing.maxDiveBoost;
-  const curve = (wing.topSpeedSink - topSpeed / wing.glideRatio) / wing.maxDiveBoost ** 2;
+  const curve = (wing.topSpeedSink - topSpeed / wing.glideRatio) / (topSpeed - bestSpeed) ** 2;
   return airspeed / wing.glideRatio + curve * dv * dv;
 }
 
@@ -125,6 +127,147 @@ export const LEVELS = [
   },
 ];
 
+// Courses offered on the menu. 'race' is the original LEVELS series; the others are single courses.
+export const COURSES = [
+  { id: 'race', label: 'DESERT RACE' },
+  {
+    id: 'desert',
+    label: 'DESERT DISTANCE',
+    def: {
+      name: 'DESERT DISTANCE',
+      tagline: 'STRAIGHT OUT TO GOAL',
+      scenery: 'mesas',
+      singleCourse: true,
+      oneWay: true,
+      goalX: 9000,
+      length: 9500,
+      maxHeadwind: 6,
+      mountainSpots: [
+        [900, 1400, 1],
+        [2600, 3200, 0.75],
+        [4500, 5200, 1],
+        [6700, 7400, 0.75],
+      ],
+      tier: 5,
+      cloudCount: 42,
+      extraThermals: 4,
+      thermalRate: 1.3, // Thermals are further apart than on the lake course
+      stormCount: 9,
+      skyColor: C64.BLUE,
+      horizonColor: C64.LIGHT_BLUE,
+      farColor: C64.BROWN,
+    },
+  },
+  {
+    id: 'lake',
+    label: 'LAKE CROSSING',
+    def: {
+      name: 'LAKE CROSSING',
+      tagline: 'STRAIGHT OUT TO GOAL, OVER THE LAKE',
+      theme: 'valley',
+      scenery: 'hills',
+      singleCourse: true,
+      oneWay: true, // Straight out: the finish is a goal line, with no return leg
+      goalX: 8000,
+      length: 8500, // Leaves a landing field beyond the goal
+      lakes: [{ x0: 5300, x1: 6100 }], // No thermals, sink or storms over water
+      towns: [{ x0: 5120, x1: 5286 }], // Scenery only, on the near shore
+      maxHeadwind: 6, // A stronger headwind could make the lake uncrossable on a paraglider
+      // Range each ridge can appear in, then its height and width compared with a regular ridge
+      mountainSpots: [
+        [650, 1000, 1],
+        [1700, 2150, 0.75],
+        [2950, 3400, 1],
+        [4100, 4500, 0.75],
+      ],
+      tier: 5, // Sets hazard and thermal counts, as the course number does in the desert series
+      cloudCount: 42,
+      extraThermals: 7,
+      thermalRate: 1.7, // New thermals form this much faster, to suit the longer course
+      stormCount: 9,
+      noDustDevils: true,
+      skyColor: C64.BLUE,
+      horizonColor: C64.CYAN,
+      farColor: C64.GREEN,
+    },
+  },
+  {
+    id: 'alpine',
+    label: 'ALPINE RIDGE',
+    def: {
+      name: 'ALPINE RIDGE',
+      tagline: 'OUT AROUND THE PYLON AND BACK',
+      theme: 'alpine',
+      scenery: 'hills',
+      singleCourse: true,
+      cliffY: 64, // High launch
+      length: 4120,
+      maxHeadwind: 7, // The wind is against you on one leg or the other
+      maxTailwind: 7,
+      mountainSpots: [
+        [650, 900, 0.9],
+        [1400, 1700, 1.25, 1.25],
+        [2250, 2500, 0.8],
+        [3050, 3350, 1.25, 1.25],
+      ],
+      towns: [{ x0: 1930, x1: 2096 }],
+      tier: 3,
+      cloudCount: 24,
+      startThermals: 5, // Added to the usual number at launch
+      extraThermals: 8,
+      thermalRate: 2.4,
+      stormCount: 2,
+      noDustDevils: true,
+      skyColor: C64.BLUE,
+      horizonColor: C64.LIGHT_BLUE,
+      farColor: C64.LIGHT_GREY,
+    },
+  },
+  {
+    id: 'tour',
+    label: 'ALPINE GRAND TOUR',
+    def: {
+      name: 'ALPINE GRAND TOUR',
+      tagline: 'STRAIGHT OUT TO GOAL',
+      theme: 'alpine',
+      scenery: 'hills',
+      singleCourse: true,
+      oneWay: true,
+      cliffY: 64,
+      goalX: 10000,
+      length: 10500,
+      lakes: [{ x0: 4700, x1: 5600 }],
+      towns: [
+        { x0: 4520, x1: 4686 },
+        { x0: 9560, x1: 9726 },
+      ],
+      maxHeadwind: 5, // Wider lake than Lake Crossing, so a lighter headwind limit
+      mountainSpots: [
+        [750, 1050, 0.9],
+        [1800, 2200, 1.25, 1.25],
+        [3200, 3600, 0.8],
+        [6500, 6900, 1.25, 1.25],
+        [8000, 8500, 0.9],
+      ],
+      tier: 5,
+      cloudCount: 52,
+      startThermals: 10,
+      extraThermals: 15,
+      thermalRate: 3.6,
+      stormCount: 10,
+      noDustDevils: true,
+      skyColor: C64.BLUE,
+      horizonColor: C64.LIGHT_BLUE,
+      farColor: C64.LIGHT_GREY,
+    },
+  },
+];
+
+// True when x is over a lake, or within margin of its shore
+export function isOverWater(level, x, margin = 0) {
+  return (level.lakes || []).some((l) => x > l.x0 - margin && x < l.x1 + margin);
+}
+
 function makeRng(seed) {
   let s = seed >>> 0;
   return () => {
@@ -133,27 +276,28 @@ function makeRng(seed) {
   };
 }
 
-export function buildLevel(levelIndex, diff = DIFFICULTIES[1]) {
-  const baseDef = LEVELS[levelIndex % LEVELS.length];
-  const extra = Math.max(0, levelIndex - 2);
+export function buildLevel(levelIndex, diff = DIFFICULTIES[1], course = COURSES[0], rng = Math.random) {
+  const single = course.def;
+  const baseDef = single || LEVELS[levelIndex % LEVELS.length];
+  const extra = single ? 0 : Math.max(0, levelIndex - 2);
   const def = {
     ...baseDef,
     id: levelIndex + 1,
-    length: Math.min(4800, baseDef.length + extra * 300),
+    tier: single ? single.tier : levelIndex,
+    length: single ? single.length : Math.min(4800, baseDef.length + extra * 300),
     stormCount: baseDef.stormCount + Math.min(6, extra),
     mountainCount: Math.min(4, baseDef.mountainCount + Math.floor(extra / 2)),
     chargeDuration: 1.8,
     baseSink: 2.08,
   };
-  const rng = Math.random;
 
-  const goalX = def.length - 120;
+  const goalX = def.oneWay ? def.goalX : def.length - 120;
   const goalWidth = 80;
   const finishX = CLIFF_X + 36;
 
   // Clouds are all at the same height at the top (CLOUD_Y); include a "cloud street" and random storm clouds
   const clouds = [];
-  const totalClouds = 14 + levelIndex * 2;
+  const totalClouds = def.cloudCount ?? 14 + levelIndex * 2;
   const spacing = (goalX - 110) / totalClouds;
 
   // Pick a 3-cloud "cloud street" cluster somewhere along the middle of the course
@@ -170,7 +314,9 @@ export function buildLevel(levelIndex, diff = DIFFICULTIES[1]) {
     const j = Math.floor(rng() * (i + 1));
     [candidateIndices[i], candidateIndices[j]] = [candidateIndices[j], candidateIndices[i]];
   }
-  const stormTarget = Math.max(2, Math.min(candidateIndices.length, def.stormCount + diff.stormDelta));
+  const stormTarget = def.noStorms
+    ? 0
+    : Math.max(2, Math.min(candidateIndices.length, def.stormCount + diff.stormDelta));
   const stormSet = new Set(candidateIndices.slice(0, stormTarget));
 
   for (let i = 0; i < totalClouds; i++) {
@@ -199,26 +345,42 @@ export function buildLevel(levelIndex, diff = DIFFICULTIES[1]) {
 
   // Random base wind direction and speed + deterministic spatial variation seed
   const windDir = rng() < 0.5 ? -1 : 1;
-  const windSpeed = 2 + Math.floor(rng() * 8); // 2 to 9
+  // 2 to 9, or 2 to 5 in a direction the course limits
+  const windLimit = windDir < 0 ? def.maxHeadwind : def.maxTailwind;
+  const windSpeed = 2 + Math.floor(rng() * (def.baseWindSpan ?? (windLimit ? 4 : 8)));
   const windX = windDir * windSpeed;
   const windSeed = rng() * Math.PI * 2;
 
   // 1 or 2 desert mountains at random positions along the course
   const mountains = [];
-  const mCount = def.mountainCount || 1;
+  const mCount = def.mountainSpots ? def.mountainSpots.length : def.mountainCount || 1;
   const mSpan = goalX - CLIFF_X - 460;
   for (let i = 0; i < mCount; i++) {
     const segStart = CLIFF_X + 260 + (i / mCount) * mSpan;
-    const mx = Math.round(segStart + rng() * (mSpan / mCount) * 0.75);
+    const spot = def.mountainSpots?.[i];
+    const mx = Math.round(
+      spot ? spot[0] + rng() * (spot[1] - spot[0]) : segStart + rng() * (mSpan / mCount) * 0.75
+    );
     mountains.push({
       x: mx,
-      halfW: 74 + Math.floor(rng() * 20),
-      peakY: 112 - Math.floor(rng() * 14),
+      halfW: Math.round((74 + Math.floor(rng() * 20)) * (spot?.[3] ?? 1)),
+      peakY: Math.round(GROUND_Y - (GROUND_Y - 112 + Math.floor(rng() * 14)) * (spot?.[2] ?? 1)),
+      high: (spot?.[2] ?? 1) > 1,
     });
   }
 
+  // One dependable thermal somewhere in the last 500 before each lake, and on the far side too
+  // when the course comes back
+  const lakes = def.lakes?.map((l) => ({
+    ...l,
+    thermalX: Math.round(l.x0 - 130 - rng() * 365),
+    ...(def.oneWay ? {} : { farThermalX: Math.round(l.x1 + 92 + rng() * 365) }),
+  }));
+
   return {
     ...def,
+    cliffY: def.cliffY ?? CLIFF_Y,
+    lakes,
     baseSink: 2.08,
     windX,
     windSeed,
@@ -231,7 +393,7 @@ export function buildLevel(levelIndex, diff = DIFFICULTIES[1]) {
     goalX,
     goalWidth,
     goalY: GROUND_Y,
-    pylonX: goalX + 20,
+    pylonX: def.oneWay ? goalX : goalX + 20, // Turn pylon, or the goal line on a straight-out course
   };
 }
 
@@ -239,7 +401,7 @@ export function getWindAt(level, x) {
   const base = level.windX || 0;
   const seed = level.windSeed || 0;
   const gust = Math.round(Math.sin(x * 0.0045 + seed) * 4);
-  return Math.max(-12, Math.min(12, base + gust));
+  return Math.max(-(level.maxHeadwind ?? 12), Math.min(level.maxTailwind ?? 12, base + gust));
 }
 
 export function getRidgeEffectAt(level, x, y) {
@@ -268,11 +430,11 @@ export function getRidgeEffectAt(level, x, y) {
   return 0;
 }
 
-export function sampleTerrainHeight(x, mountains = []) {
-  if (x <= CLIFF_X) return CLIFF_Y;
+export function sampleTerrainHeight(x, mountains = [], cliffY = CLIFF_Y) {
+  if (x <= CLIFF_X) return cliffY;
   if (x < CLIFF_X + 16) {
     const t = (x - CLIFF_X) / 16;
-    return CLIFF_Y + (GROUND_Y - CLIFF_Y) * t;
+    return cliffY + (GROUND_Y - cliffY) * t;
   }
   let h = GROUND_Y;
   for (const m of mountains) {

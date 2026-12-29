@@ -2,14 +2,26 @@
 
 This compares the test version with the game at hangglide.jameskeller.ca, as saved in December 2026. The README explains how to run it.
 
+## Since the first test version
+
+If you have already read about the paraglider, stall, units and Set Speed changes (sections 1 to 4), these are new:
+
+- The name is now **XC Sky Race**, the picture fills the window and there is a **FULL SCREEN** button (or press **F**).
+- Four new courses: section 5.
+- A virtual pilot to race against: section 6.
+- Custom gliders and custom courses, made on a separate Workshop page: sections 7 and 8.
+
 ## In short
 
 1. You can fly a paraglider as well as a hang glider.
 2. Each wing has its own flight physics. **The hang glider's stall has changed too.**
 3. Speeds can be shown in MPH or KM/H.
 4. There is an optional Set Speed control mode, where the speed holds when you let go of the key.
+5. There are four longer courses besides the original desert series.
+6. You can race a virtual pilot.
+7. You can create gliders and courses, and share them as files.
 
-Courses, wind, difficulty levels and sound are the same as before.
+The original desert series, difficulty levels and sounds are the same as before.
 
 ## 1. Paraglider
 
@@ -54,28 +66,79 @@ Choose **CONTROLS** on the main menu, or press **C** there. **Classic** is the d
 - Slowing down from a fast glide gains some height, and speeding up costs some.
 - You can stall by accident if you slow down too much. That is deliberate, because real wings do it too.
 
+## 5. New courses
+
+Choose **COURSE** on the main menu, or use the **COURSES** button. The original series is still there as Desert Race. The others are single courses:
+
+| Course | Route | What it is like |
+|---|---|---|
+| Desert Distance | 9000 straight out to goal | Four ridges, with thermals further apart |
+| Lake Crossing | 8000 straight out to goal | A lake 800 wide, with no lift over the water |
+| Alpine Ridge | About 4000 out and back | High launch, two ridges taller than usual, plenty of thermals |
+| Alpine Grand Tour | 10000 straight out to goal | High launch, five ridges and a lake 900 wide |
+
+- Ridges appear at a random place within a set range, so no two flights are the same.
+- "LAKE AHEAD" appears before the water, and there is always one dependable thermal in the last 500 or so before it.
+- Landing in the lake ends the flight.
+- Wind is limited on these courses, so the lakes can always be crossed.
+
+## 6. Virtual pilot
+
+Choose **1P VS PILOT** on the menu, and Club, Sport or Comp on the **PILOT** row.
+
+- It flies the same wing as you, under the same physics.
+- It knows no more about thermals than you do. It goes by what can be seen on screen, and has to find the lift by flying into it.
+- It is not perfect. On Lake Crossing at Medium difficulty the three levels finish roughly 30%, 50% and 55% of the time.
+- The first across the line wins. If nobody finishes, the longest distance wins.
+- If you land first, SPACE skips to the result.
+
+## 7. Custom gliders
+
+The **GLIDERS** button lists every glider and links to the Workshop. There you enter a glider's real figures: stall, trim, best glide and top speed, best glide ratio, and sink at top speed. The page draws its speed polar beside a built-in wing. **Add to Game** puts it in your own game, and **Save File** makes a small file other pilots can import.
+
+The full polar applies with Set Speed controls. Classic controls use a simpler rule for sink in a dive.
+
+## 8. Custom courses
+
+The **COURSES** button works the same way. The course editor in the Workshop has:
+
+- A side view of the whole course, where ridges, lakes, towns and the goal can be dragged about, and a preview drawn as in the game
+- Settings for scenery, route, distance, launch height, wind, thermals, storms and dust devils
+- Checks for things that would not work, such as a lake too wide to glide across
+- **Check Course**, where the three virtual pilots each fly the course 100 times and you see how many finish and where the others came down
+
+Thermals stay random on purpose, so a course cannot be learned by heart.
+
+Custom gliders and courses are stored in the browser that made them. Nothing is sent anywhere unless you save a file and share it, or host a network race on a custom course.
+
 ## Where to look in the code
 
 | File | What changed |
 |---|---|
-| `src/levels.js` | New `WINGS` table and `getPolarSink` |
-| `src/game.js` | Wing, units and control settings; `updateSetSpeed`, `tapSetSpeed` and `returnToTrim`; flight code in `updateHumanRacer`; display and menu |
-| `src/sprites.js` | Paraglider drawings; `drawGlider` and `drawWreckage` now take a `wing` argument |
-| `index.html` | New buttons and guide sections |
-| `style.css` | Smaller toolbar buttons, so they fit on one line |
+| `src/levels.js` | `WINGS` table, `getPolarSink`, the new `COURSES` list, lakes and wind limits |
+| `src/game.js` | Wing, units and control settings; `updateSetSpeed`; flight code in `updateHumanRacer`; lakes; racing the pilot; glider and course lists (`createLibrary`); `flyCourse`, used by Check Course |
+| `src/pilot.js` | New: the virtual pilot |
+| `src/gliders.js`, `src/courses.js` | New: file formats, limits and storage for custom gliders and courses |
+| `src/workshop.js`, `src/course-editor.js`, `src/course-check.js` | New: the Workshop page |
+| `src/sprites.js` | Paraglider drawings, valley and alpine scenery, lakes and towns |
+| `index.html`, `style.css` | New buttons, dialogs and guide sections; bigger picture |
+| `workshop.html`, `workshop.css` | New: the Workshop page |
 | `src/net.js`, `src/audio.js`, `src/palette.js`, `src/peerjs.min.js` | Nothing |
 
-Network messages now include each player's wing, in a field called `w`. Both players should run this version, because the original has different flight physics and does not know about the paraglider.
+Network messages now include each player's wing and the course. If the host picks a custom course, it is sent to the other player. A custom glider is not sent: the other player sees it as an ordinary hang glider or paraglider. Both players should run this same version.
 
 ## Not tested yet
 
-- Network races with these changes
-- The two-player modes on one computer
+- Network races between two computers
 - Touch controls on a phone or tablet
+
+The two-player modes on one computer have only been checked for errors, not played properly.
 
 ## Feedback wanted
 
 - Does each wing feel right to fly?
 - Is the hang glider's higher stall speed an improvement?
 - Is Set Speed worth keeping, and should Classic stay the default?
-- Any ideas for a new name, now that it isn't only about hang gliders?
+- Is the virtual pilot a good match at each level?
+- Are the longer courses fun, or too long?
+- What do you think of the name?

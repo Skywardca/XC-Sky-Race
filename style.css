@@ -33,7 +33,8 @@ body {
 }
 
 .c64-bezel {
-  width: min(96vw, 980px);
+  /* Grow to fill the window, but never smaller than the original 980px layout */
+  width: min(96vw, max(980px, (100dvh - 162px) * 1.6 + 70px));
   background: linear-gradient(180deg, var(--c64-bezel-edge) 0%, var(--c64-bezel) 14%, #2d2822 100%);
   border: 3px solid #6a5f52;
   border-radius: 14px;
@@ -345,6 +346,46 @@ kbd {
   }
 }
 
+/* Full screen: the picture fills whatever the toolbar leaves */
+.c64-bezel:is(:fullscreen, .fill-window) {
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.c64-bezel:is(:fullscreen, .fill-window) .bezel-header {
+  margin-bottom: 8px;
+}
+
+.c64-bezel:is(:fullscreen, .fill-window) .screen-housing {
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.c64-bezel:is(:fullscreen, .fill-window) .crt-frame {
+  width: min(100cqw, 160cqh);
+  height: auto;
+  border-width: 4px;
+}
+
+.c64-bezel:is(:fullscreen, .fill-window) .bezel-footer {
+  display: none;
+}
+
+.c64-bezel.fill-window {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
 /* C64-styled Network Lobby Dialog */
 .net-dialog {
   padding: 0;
@@ -427,6 +468,35 @@ kbd {
 .net-footer {
   display: flex;
   justify-content: flex-end;
+}
+
+/* Glider list */
+.gliders-list {
+  list-style: none;
+  margin: 0;
+  padding: 3px;
+  display: grid;
+  gap: 8px;
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.gliders-list li {
+  display: flex;
+  gap: 8px;
+}
+
+.glider-choice {
+  flex: 1;
+  text-align: left;
+}
+
+.net-dialog a {
+  color: #8fd3da;
+}
+
+.net-footer {
+  gap: 8px;
 }
 
 /* User Guide Dialog */

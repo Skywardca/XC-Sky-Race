@@ -2,13 +2,13 @@
 <html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>HANG GLIDER</title>
+  <title>XC Sky Race</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <div class="rotate-overlay" role="status" aria-live="polite">
     <div class="rotate-box">
-      <p class="rotate-title">HANG GLIDER</p>
+      <p class="rotate-title">XC SKY RACE</p>
       <p class="rotate-msg">ROTATE DEVICE TO LANDSCAPE TO FLY</p>
     </div>
   </div>
@@ -17,22 +17,25 @@
     <header class="bezel-header">
       <div class="brand-badge">
         <span class="power-led" aria-hidden="true"></span>
-        <h1>HANG GLIDER</h1>
+        <h1>XC SKY RACE</h1>
       </div>
       <div class="toolbar" role="toolbar" aria-label="Game controls">
         <button id="btn-start" type="button" aria-label="Start or restart">START</button>
         <button id="btn-pause" type="button" aria-pressed="false">PAUSE</button>
         <button id="btn-menu" type="button">MENU</button>
-        <button id="btn-wing" type="button" aria-pressed="false">WING: HANG GLIDER</button>
+        <button id="btn-wing" type="button">WING: HANG GLIDER</button>
+        <button id="btn-gliders" type="button" class="desktop-only">GLIDERS</button>
+        <button id="btn-courses" type="button" class="desktop-only">COURSES</button>
         <button id="btn-units" type="button">MPH</button>
         <button id="btn-gfx" type="button" aria-pressed="false">GFX: MODERN</button>
         <button id="btn-sound" type="button" aria-pressed="false">SOUND: ON</button>
+        <button id="btn-full" type="button" class="desktop-only" aria-pressed="false">FULL SCREEN</button>
       </div>
     </header>
 
     <main class="screen-housing">
       <div class="crt-frame">
-        <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="Hang Glider game screen. Use Left and Right arrow keys to turn the glider, Up and Down arrows to adjust pitch, and Space or Enter to launch." style="image-rendering: auto;"></canvas>
+        <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="XC Sky Race game screen. Use Left and Right arrow keys to turn the glider, Up and Down arrows to adjust pitch, and Space or Enter to launch." style="image-rendering: auto;"></canvas>
       </div>
 
       <div class="touch-controls" aria-label="Touch game controls">
@@ -71,10 +74,38 @@
       </div>
     </dialog>
 
+    <dialog id="gliders-dialog" class="net-dialog" aria-labelledby="gliders-title">
+      <div class="net-dialog-inner">
+        <h2 id="gliders-title">CHOOSE A GLIDER</h2>
+        <ul id="gliders-list" class="gliders-list"></ul>
+        <p id="gliders-status" class="net-status" role="status" aria-live="polite"></p>
+        <p class="net-hint">Import a glider file from another pilot, or make your own in the <a href="./workshop.html" target="_blank" rel="noopener">Workshop</a>.</p>
+        <div class="net-footer">
+          <button id="btn-gliders-import" type="button">IMPORT FILE</button>
+          <button id="btn-gliders-close" type="button">DONE</button>
+          <input id="gliders-file" type="file" accept=".json,application/json" multiple hidden>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="courses-dialog" class="net-dialog" aria-labelledby="courses-title">
+      <div class="net-dialog-inner">
+        <h2 id="courses-title">CHOOSE A COURSE</h2>
+        <ul id="courses-list" class="gliders-list"></ul>
+        <p id="courses-status" class="net-status" role="status" aria-live="polite"></p>
+        <p class="net-hint">Import a course file from another pilot, or make your own in the <a href="./workshop.html#courses" target="_blank" rel="noopener">Workshop</a>. Choosing a course during a flight returns you to the menu.</p>
+        <div class="net-footer">
+          <button id="btn-courses-import" type="button">IMPORT FILE</button>
+          <button id="btn-courses-close" type="button">DONE</button>
+          <input id="courses-file" type="file" accept=".json,application/json" multiple hidden>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="guide-dialog" class="net-dialog guide-dialog" aria-labelledby="guide-dialog-title">
       <div class="net-dialog-inner guide-inner">
         <div class="guide-header">
-          <h2 id="guide-dialog-title">HANG GLIDER — PILOT GUIDE</h2>
+          <h2 id="guide-dialog-title">XC SKY RACE — PILOT GUIDE</h2>
           <button id="btn-guide-close-top" type="button" class="guide-close-x" aria-label="Close guide">✕</button>
         </div>
         <div class="guide-body">
@@ -84,12 +115,27 @@
           </section>
 
           <section class="guide-section">
+            <h3>COURSES</h3>
+            <p>Pick a <strong>COURSE</strong> on the main menu. <strong>Desert Race</strong> is the out-and-return series described above. <strong>Desert Distance</strong> flies straight out to a goal line, with no return leg and thermals spaced further apart. <strong>Lake Crossing</strong> flies straight out over a green valley. A wide lake lies about two-thirds of the way along (marked in blue under the progress bar). There is no lift over the water, and coming down in it ends the flight. There is always a thermal somewhere on the approach to the lake, but not always close to the shore. <strong>Alpine Ridge</strong> starts from a high launch and goes out and back over snowy peaks, two of them taller than any in the desert. <strong>Alpine Grand Tour</strong> is the longest course: straight out from a high launch over five peaks and a wider lake. On straight-out courses, land in the field beyond the goal line.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>CUSTOM COURSES</h3>
+            <p>Open the course editor in the <a href="./workshop.html#courses" target="_blank" rel="noopener">Workshop</a> to lay out ridges, lakes and towns and set the length, launch, wind, thermals and storms. Drag things around on the map, then use <strong>Check Course</strong> to see how many virtual pilots reach the finish. Add the course straight to your game, or save it as a file for other pilots to load with the <strong>COURSES</strong> button. Custom courses then appear with the others under <strong>COURSE</strong> on the main menu, and work in every game mode.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>RACE THE VIRTUAL PILOT</h3>
+            <p>Choose <strong>1P VS PILOT</strong> and set its skill with <strong>PILOT</strong> on the main menu: <strong>Club</strong>, <strong>Sport</strong>, or <strong>Comp</strong>. It flies the same wing as you, with the same physics, and only knows what you could see or feel yourself: what is on its own screen, or in Vario Mode the birds and any lift it flies through. First across the finish wins; if nobody finishes, the longest distance wins. <code>GAP</code> shows how far ahead (+) or behind (-) you are, and the white mark on the progress bar is the pilot.</p>
+          </section>
+
+          <section class="guide-section">
             <h3>FLIGHT CONTROLS</h3>
             <ul>
               <li><strong>Turn (← / → or A / D):</strong> Reverse heading. Turning back and forth inside a thermal triggers an extra climb boost.</li>
               <li><strong>Dive (↓ or S):</strong> Pitch nose down to accelerate. The longer you dive, the more speed and momentum you build.</li>
               <li><strong>Flare (↑ or W):</strong> Pitch up to slow down. Flaring out of a fast dive converts speed into a zoom-climb bump. Holding flare too long slows to stall speed (18 MPH hang glider, 15 MPH paraglider)—your wing will buffet as a warning before stalling into a nose-drop recovery (~1s hang glider, ~1.5s paraglider, which also loses twice the height).</li>
-              <li><strong>Shortcuts:</strong> <code>SPACE</code> Launch/Pause · <code>M</code> Mute · <code>G</code> Modern/Retro GFX · <code>?</code> Open Guide.</li>
+              <li><strong>Shortcuts:</strong> <code>SPACE</code> Launch/Pause · <code>M</code> Mute · <code>G</code> Modern/Retro GFX · <code>F</code> Full Screen · <code>?</code> Open Guide.</li>
             </ul>
           </section>
 
@@ -101,6 +147,11 @@
           <section class="guide-section">
             <h3>CHOOSE YOUR WING</h3>
             <p>Use the <strong>WING</strong> button to pick a wing before launch. The <strong>hang glider</strong> is faster, glides 12:1 and copes better with headwinds. The <strong>paraglider</strong> is slower and glides 10:1, but sinks more gently and climbs slightly better in thermals. Changing wings mid-flight takes effect at your next launch.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>CUSTOM GLIDERS</h3>
+            <p>Open the <a href="./workshop.html" target="_blank" rel="noopener">Workshop</a> to create a glider from its real figures: stall speed, trim speed, best glide, top speed and sink. Add it straight to your game, or save it as a file for other pilots to load with the <strong>GLIDERS</strong> button. The <strong>WING</strong> button steps through every glider you have. The full speed polar applies with <strong>Set Speed</strong> controls; Classic controls use a simpler rule for sink in a dive. The virtual pilot always flies the same glider as you.</p>
           </section>
 
           <section class="guide-section">
@@ -129,7 +180,7 @@
 
           <section class="guide-section">
             <h3>HUD &amp; GAME MODES</h3>
-            <p><code>AS</code> is Airspeed, <code>GS</code> is Groundspeed (use the <strong>MPH / KM/H</strong> button to change units), and the vertical speed arrow (<code>+</code>/<code>-</code>) shows climb/sink rate. In <strong>Vario Mode</strong>, thermals, sink, and the vertical speed readout are hidden—fly by audio variometer beeps (high/fast = climbing, low/slow = sinking) and watch for <strong>soaring birds</strong> circling in roughly half of the thermals. In <strong>Network 2P Race</strong>, the Host's Vario, Difficulty, and Series settings sync automatically to the Guest.</p>
+            <p><code>AS</code> is Airspeed, <code>GS</code> is Groundspeed (use the <strong>MPH / KM/H</strong> button to change units), and the vertical speed arrow (<code>+</code>/<code>-</code>) shows climb/sink rate. In <strong>Vario Mode</strong>, thermals, sink, and the vertical speed readout are hidden—fly by audio variometer beeps (high/fast = climbing, low/slow = sinking) and watch for <strong>soaring birds</strong> circling in roughly half of the thermals. In <strong>Network 2P Race</strong>, the Host's Vario, Difficulty, Series, and Course settings sync automatically to the Guest.</p>
           </section>
         </div>
         <div class="net-footer">
@@ -144,6 +195,7 @@
         <li><kbd>←</kbd><kbd>→</kbd> P1 Turn (<kbd>↑</kbd><kbd>↓</kbd> Flare/Dive)</li>
         <li class="desktop-only"><kbd>A</kbd><kbd>D</kbd> P2 Turn (<kbd>W</kbd><kbd>S</kbd> Flare/Dive)</li>
         <li><kbd>M</kbd> Mute</li>
+        <li><kbd>F</kbd> Full Screen</li>
       </ul>
     </footer>
   </div>

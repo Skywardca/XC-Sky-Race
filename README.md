@@ -1,6 +1,6 @@
-# Hang Glider - test version
+# XC Sky Race - test version
 
-A modified version of the Hang Glider browser game, for review. Not final.
+A modified version of the Hang Glider browser game, for review. Not final. `CHANGES.md` explains what is different and why.
 
 ## How to try it
 
@@ -10,30 +10,25 @@ The game has to be served by a small web server. Opening `index.html` by double-
 2. Open a terminal in the folder that contains `index.html`.
 3. With Python installed, run `python -m http.server 8000` (`python3` on a Mac).
 4. Open http://localhost:8000 in a browser.
+5. If you tried an earlier version, press Ctrl+Shift+R (Cmd+Shift+R on a Mac) so the browser loads the new files. Do the same on the Workshop page.
 
-## What changed from the original
+## What is new
 
-- **Wing choice:** hang glider or paraglider, from a button in the top bar. The choice locks at launch.
-- **Flight physics:** each wing has its own glide ratio, speeds and stall behaviour.
-
-| | Hang glider | Paraglider |
-|---|---|---|
-| Best glide | 12:1 | 10:1 |
-| Top speed | 49 mph | 33 mph |
-| Stall speed | 18 mph | 15 mph |
-| Stall recovery | 1.0 s | 1.5 s |
-| Thermal climb | standard | 10% better |
-
-- **Speed units:** MPH or KM/H, from a button in the top bar.
-- **Controls:** Classic (as before) or Set Speed, chosen in the menu or with C on the menu screen. In Set Speed, Up/Down change the speed and it holds when released; T returns to trim. Turning in a thermal also returns to trim.
-- **Paraglider artwork** for both graphics styles.
-
-Two-player modes have not been tested with these changes yet.
+- **Two wings:** hang glider or paraglider, each with its own flight physics.
+- **Five courses:** the original desert series plus Desert Distance, Lake Crossing, Alpine Ridge and Alpine Grand Tour.
+- **Virtual pilot:** race a computer pilot at Club, Sport or Comp level (1P VS PILOT on the menu).
+- **Workshop:** a separate page for creating gliders and courses, and sharing them as small files.
+- **Set Speed controls**, **MPH or KM/H**, a bigger picture and a **FULL SCREEN** button.
 
 ## Files
 
-- `index.html`, `style.css` - the page
+- `index.html`, `style.css` - the game page
+- `workshop.html`, `workshop.css` - the Workshop page
 - `src/game.js` - main game
 - `src/levels.js` - courses, wind and the wing settings (`WINGS`)
+- `src/pilot.js` - the virtual pilot
+- `src/gliders.js`, `src/courses.js` - custom glider and course files, with their limits
+- `src/workshop.js` - glider editor
+- `src/course-editor.js`, `src/course-check.js` - course editor and Check Course
 - `src/sprites.js` - drawing
-- `src/audio.js`, `src/net.js`, `src/palette.js`, `src/peerjs.min.js` - unchanged
+- `src/audio.js`, `src/net.js`, `src/palette.js`, `src/peerjs.min.js` - unchanged from the original

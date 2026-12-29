@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XC Sky Race Workshop</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./workshop.css">
+</head>
+<body class="workshop">
+  <div class="shop">
+    <header class="shop-header">
+      <h1>XC SKY RACE WORKSHOP</h1>
+      <nav class="shop-tabs" aria-label="Workshop">
+        <a class="btn-link" href="#gliders">GLIDERS</a>
+        <a class="btn-link" href="#courses">COURSES</a>
+      </nav>
+      <div class="toolbar">
+        <button id="btn-units" type="button" aria-label="Speed units">MPH</button>
+        <a class="btn-link" href="./index.html">BACK TO GAME</a>
+      </div>
+    </header>
+
+    <main id="tab-gliders" class="shop-body">
+      <section class="panel" aria-labelledby="form-title">
+        <h2 id="form-title">CREATE A GLIDER</h2>
+        <div class="start-row">
+          <span>Start from:</span>
+          <button id="btn-new-hang" type="button">HANG GLIDER</button>
+          <button id="btn-new-para" type="button">PARAGLIDER</button>
+          <button id="btn-open" type="button">OPEN FILE</button>
+          <input id="file-input" type="file" accept=".json,application/json" hidden>
+        </div>
+
+        <form id="glider-form" autocomplete="off">
+          <label class="field">
+            <span>Glider name</span>
+            <input id="f-name" type="text" maxlength="20" spellcheck="false" placeholder="e.g. Sport 2 155">
+          </label>
+          <fieldset class="field kind">
+            <legend>Type</legend>
+            <label><input type="radio" name="wing" value="hang" checked> Hang glider</label>
+            <label><input type="radio" name="wing" value="para"> Paraglider</label>
+          </fieldset>
+          <label class="field">
+            <span>Stall speed <em data-unit="speed"></em></span>
+            <input id="f-stall" type="number" step="any" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Trim speed, hands off <em data-unit="speed"></em></span>
+            <input id="f-trim" type="number" step="any" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Best glide ratio <em>:1</em></span>
+            <input id="f-ratio" type="number" step="any" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Best glide speed <em data-unit="speed"></em></span>
+            <input id="f-best" type="number" step="any" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Top speed <em data-unit="speed"></em></span>
+            <input id="f-top" type="number" step="any" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Sink at top speed <em data-unit="sink"></em></span>
+            <input id="f-sink" type="number" step="any" inputmode="decimal">
+          </label>
+        </form>
+
+        <div id="messages" class="messages" role="status" aria-live="polite"></div>
+        <div class="actions">
+          <button id="btn-add" type="button">ADD TO GAME</button>
+          <button id="btn-save" type="button">SAVE FILE</button>
+        </div>
+        <p class="hint">Add to Game puts the glider in this browser's game. Save File makes a small file you can send to other pilots, who load it with the GLIDERS button in the game.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="polar-title">
+        <div class="polar-head">
+          <h2 id="polar-title">SPEED POLAR</h2>
+          <label>Compare with
+            <select id="compare"></select>
+          </label>
+        </div>
+        <div id="legend" class="legend"></div>
+        <div id="chart" class="chart"></div>
+        <dl id="facts" class="facts"></dl>
+        <details>
+          <summary>Show the figures as a table</summary>
+          <table id="polar-table"></table>
+        </details>
+      </section>
+
+      <section class="panel wide" aria-labelledby="mine-title">
+        <h2 id="mine-title">MY GLIDERS</h2>
+        <ul id="mine" class="mine"></ul>
+      </section>
+    </main>
+
+    <main id="tab-courses" class="shop-body" hidden>
+      <section class="panel wide" aria-labelledby="c-map-title">
+        <div class="polar-head">
+          <h2 id="c-map-title">COURSE MAP</h2>
+          <div class="start-row">
+            <label>Start from <select id="c-template"></select></label>
+            <button id="c-new" type="button">START</button>
+            <button id="c-open" type="button">OPEN FILE</button>
+            <button id="c-undo" type="button" disabled>UNDO</button>
+            <input id="c-file" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <div id="c-preview">
+          <svg id="c-map" viewBox="0 0 1200 190" role="img" aria-label="Side view of the whole course"></svg>
+          <p class="hint">Drag ridges, lakes, towns and the goal to move them. Point at a ridge or lake and drag its round handles to change its range, height or width. Each ridge can appear anywhere in its pale band. Click anywhere else to look at that part of the course. Heights are exaggerated.</p>
+          <canvas id="c-view" width="1200" height="640" role="img" aria-label="The course as it looks in the game"></canvas>
+          <div class="scroll-row">
+            <input id="c-scroll" type="range" min="0" step="1" value="0" aria-label="Scroll along the course">
+            <button id="c-another" type="button">SHOW ANOTHER</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="stack">
+      <section class="panel" aria-labelledby="c-settings-title">
+        <h2 id="c-settings-title">SETTINGS</h2>
+        <form id="course-form" autocomplete="off">
+          <label class="field"><span>Course name</span><input id="c-name" type="text" maxlength="20" spellcheck="false" placeholder="e.g. Valley Run"></label>
+          <label class="field"><span>Scenery</span><select id="c-scenery"></select></label>
+          <label class="field"><span>Route</span><select id="c-layout"></select></label>
+          <label class="field"><span id="c-distance-label">Distance to goal</span><input id="c-distance" type="number" step="any" inputmode="numeric"></label>
+          <label class="field"><span>Launch</span><select id="c-launch"></select></label>
+          <label class="field"><span>Strongest wind <em>(mph)</em></span><input id="c-wind" type="number" step="any" inputmode="numeric"></label>
+          <label class="field"><span>Thermals</span><select id="c-thermals"></select></label>
+          <label class="field"><span>Storms</span><select id="c-storms"></select></label>
+          <label class="field check"><span>Dust devils</span><input id="c-devils" type="checkbox"></label>
+        </form>
+        <p id="c-time" class="hint"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="c-save-title">
+        <h2 id="c-save-title">SAVE</h2>
+        <div id="c-messages" class="messages" role="status" aria-live="polite"></div>
+        <div class="actions">
+          <button id="c-add" type="button">ADD TO GAME</button>
+          <button id="c-save" type="button">SAVE FILE</button>
+        </div>
+        <p class="hint">Add to Game puts the course in this browser's game. Save File makes a small file you can send to other pilots, who load it with the COURSES button in the game.</p>
+      </section>
+      </div>
+
+      <section class="panel" aria-labelledby="c-items-title">
+        <h2 id="c-items-title">RIDGES, LAKES AND TOWNS</h2>
+        <p class="hint">Positions are distances from the launch. A ridge appears at a random spot between From and To. 100% is a regular ridge. You can also drag them on the map.</p>
+        <table id="c-ridges" class="items"></table>
+        <button id="c-add-ridges" type="button">ADD RIDGE</button>
+        <table id="c-lakes" class="items"></table>
+        <button id="c-add-lakes" type="button">ADD LAKE</button>
+        <table id="c-towns" class="items"></table>
+        <button id="c-add-towns" type="button">ADD TOWN</button>
+      </section>
+
+      <section class="panel wide" aria-labelledby="c-check-title">
+        <div class="polar-head">
+          <h2 id="c-check-title">CHECK COURSE</h2>
+          <div class="start-row">
+            <label>Glider <select id="c-check-wing"></select></label>
+            <label>Difficulty <select id="c-check-diff"></select></label>
+            <button id="c-check" type="button">CHECK COURSE</button>
+          </div>
+        </div>
+        <p id="c-check-status" class="check-status" role="status" aria-live="polite">See how the virtual pilots get on with this course. Results vary a little each time.</p>
+        <progress id="c-check-progress" max="1" value="0" aria-label="Flights completed" hidden></progress>
+        <div id="c-check-results" hidden>
+          <div class="table-scroll"><table id="c-check-table"></table></div>
+          <p id="c-check-reasons" class="check-status"></p>
+          <svg id="c-check-map" viewBox="0 0 1200 190" role="img" aria-label="Where flights came down along the course"></svg>
+          <p id="c-check-key" class="hint">The yellow bars show where flights came down, for all three pilots together. Taller means more flights.</p>
+        </div>
+      </section>
+
+      <section class="panel wide" aria-labelledby="c-mine-title">
+        <h2 id="c-mine-title">MY COURSES</h2>
+        <ul id="c-mine" class="mine"></ul>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./src/workshop.js"></script>
+  <script type="module" src="./src/course-editor.js"></script>
+</body>
+</html>
