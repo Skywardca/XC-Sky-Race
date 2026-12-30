@@ -111,6 +111,14 @@ Thermals stay random on purpose, so a course cannot be learned by heart.
 
 Custom gliders and courses are stored in the browser that made them. Nothing is sent anywhere unless you save a file and share it, or host a network race on a custom course.
 
+## 9. Two-player races
+
+- Every race between two players now has a winner, and the result stays on screen until the next race. Before, nobody was named if neither player finished.
+- First across the line wins. If nobody finishes, the longest distance wins, as against the virtual pilot.
+- In a network race each player sees YOU WIN or YOU LOSE. In a series, the races won are counted.
+- Only the host can start the next network race.
+- The host's course, difficulty and vario setting apply to both players. Each player chooses their own glider and control mode.
+
 ## Where to look in the code
 
 | File | What changed |
@@ -130,8 +138,9 @@ Network messages now include each player's wing and the course. If the host pick
 
 ## Not tested yet
 
-- Network races between two computers. The first try found the room but could not connect. The two relay servers built into PeerJS no longer exist, so `src/relay-settings.js` now takes a relay account of your own
 - Touch controls on a phone or tablet
+
+Network races have worked between two homes, using a relay server. The new race results have only been tested on one computer.
 
 The two-player modes on one computer have only been checked for errors, not played properly.
 

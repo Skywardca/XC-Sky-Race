@@ -410,6 +410,8 @@ let p1TurnTime = null;
 let p2TurnTime = null;
 let matchWinnerText = '';
 let raceWinner = 0; // 0: none yet, 1: P1, 2: P2
+let matchWins = [0, 0]; // Two-player races won in this series
+let matchResult = null; // The last two-player race: { winner (0 is a tie), finished, time, notes, wins }
 
 function createRacer(offsetX = -2) {
   return {
@@ -650,6 +652,9 @@ function splashDown(racer) {
 }
 
 function startNewGame() {
+  // Only the host can start a network race
+  if (gameMode === 'net_2p' && netManager.role === 'guest' && netManager.isConnected()) return;
+
   sidAudio.ensureContext();
   sidAudio.stopTitleMusic();
   const modes = getAvailableModes();
@@ -677,6 +682,8 @@ function startNewGame() {
   p1TurnTime = null;
   p2TurnTime = null;
   matchWinnerText = '';
+  matchWins = [0, 0];
+  matchResult = null;
   pilotScore = { you: 0, pilot: 0 };
   pilotResult = null;
   level = makeLevel(levelIndex);
@@ -719,7 +726,9 @@ function startNextLevel() {
       netManager.send({ t: 'victory' });
     }
     announce(
-      level.singleCourse
+      matchResult
+        ? `${getMatchTitle()} ${getMatchLines()[0].text}`
+        : level.singleCourse
         ? `${getCompleteTitle()} ${level.name}. Elapsed Time ${formatTime(elapsedTime)}.`
         : `Champion! 3-race series complete! Elapsed Time ${formatTime(elapsedTime)}.`
     );
@@ -1228,7 +1237,7 @@ window.addEventListener('keydown', (e) => {
       continueAfterSummary();
     } else if (state === 'turn_handoff') {
       beginPlayer2Turn();
-    } else if (state === 'level_clear' && gameMode === '1p_ai') {
+    } else if (state === 'level_clear' && hasSecondGlider() && getOwnNumber() !== 2) {
       startNextLevel();
     } else if (isWatchingPilot()) {
       skipPilotFlight();
@@ -1333,7 +1342,7 @@ function handleActionTrigger() {
     continueAfterSummary();
   } else if (state === 'turn_handoff') {
     beginPlayer2Turn();
-  } else if (state === 'level_clear' && gameMode === '1p_ai') {
+  } else if (state === 'level_clear' && hasSecondGlider() && getOwnNumber() !== 2) {
     startNextLevel();
   } else if (isWatchingPilot()) {
     skipPilotFlight();
@@ -1544,6 +1553,7 @@ netManager.onMessage = (msg) => {
       glider.turnTimer = msg.p1.tt;
       glider.leg = msg.p1.leg;
       glider.state = msg.p1.st;
+      if (msg.p1.fin && !glider.finished) showBanner(racer2.finished ? 'OTHER PILOT FINISHED' : 'OTHER PILOT FINISHED FIRST!', 3.0);
       glider.finished = msg.p1.fin;
     }
     if (Array.isArray(msg.th)) {
@@ -1567,16 +1577,10 @@ netManager.onMessage = (msg) => {
     racer2.state = msg.st;
     racer2.endReason = msg.er || '';
     racer2.finished = msg.fin;
-  } else if (msg.t === 'win') {
-    matchWinnerText = msg.winner;
-    sidAudio.playGoalFanfare();
-    state = 'level_clear';
-    stateTimer = 0;
-  } else if (msg.t === 'summary') {
-    summaryTitle = msg.title || 'FLIGHT OVER';
-    summaryColor = C64.YELLOW;
-    summaryReason = msg.reason || '';
-    state = 'flight_summary';
+    racer2.bestProgress = Number(msg.bp) || 0;
+  } else if (msg.t === 'result' && netManager.role === 'guest' && msg.result) {
+    if (msg.result.finished) sidAudio.playGoalFanfare();
+    showMatchResult(msg.result);
   } else if (msg.t === 'victory') {
     state = 'victory';
     stateTimer = 0;
@@ -2054,8 +2058,7 @@ function beginPlayer2Turn() {
 }
 
 function continueAfterSummary() {
-  if (gameMode === 'net_2p' && netManager.role === 'guest') return;
-  if (lives <= 0 || gameMode === '2p_sim' || gameMode === 'net_2p') {
+  if (lives <= 0) {
     startNewGame();
   } else {
     elapsedTime = 0;
@@ -2125,6 +2128,70 @@ function handlePilotRace(p1Status, p2Status) {
   if (isDown(glider) && (glider.finished || racer2.finished || isDown(racer2))) finishPilotRace();
 }
 
+// Ends a two-player race. First across the line wins. If nobody finishes, the longest distance wins
+function finishMatch() {
+  const flew = [glider, racer2].map((r) => Math.round(r.bestProgress));
+  const winner = raceWinner || (flew[0] === flew[1] ? 0 : flew[0] > flew[1] ? 1 : 2);
+  if (winner) matchWins[winner - 1] += 1;
+  const notes = [glider, racer2].map((r, i) => {
+    if (r.finished) return raceWinner === i + 1 ? formatTime(elapsedTime) : 'FINISHED SECOND';
+    return `${flew[i]}M${isDown(r) ? '' : ' (STILL FLYING)'}`;
+  });
+  const result = { winner, finished: raceWinner > 0, time: elapsedTime, notes, wins: [...matchWins] };
+  if (gameMode === 'net_2p') netManager.send({ t: 'result', result });
+  showMatchResult(result);
+}
+
+function showMatchResult(result) {
+  matchResult = result;
+  elapsedTime = result.time;
+  state = level.singleCourse ? 'victory' : 'level_clear';
+  stateTimer = 0;
+  announce(`${getMatchTitle()} ${getMatchLines().map((l) => l.text).join('. ')}`);
+}
+
+// 1 or 2 in a network race, 0 when both players share this screen
+function getOwnNumber() {
+  if (gameMode !== 'net_2p') return 0;
+  return netManager.role === 'guest' ? 2 : 1;
+}
+
+function getPlayerName(n) {
+  const own = getOwnNumber();
+  if (!own) return `PLAYER ${n}`;
+  return n === own ? 'YOU' : 'OTHER PILOT';
+}
+
+const isSeriesOver = () => state === 'victory' && !level.singleCourse;
+
+// Who won the race, or the series once it is over: 1, 2, or 0 for a tie
+function getMatchWinner() {
+  if (!isSeriesOver()) return matchResult.winner;
+  const [a, b] = matchResult.wins;
+  return a === b ? 0 : a > b ? 1 : 2;
+}
+
+function getMatchTitle() {
+  const winner = getMatchWinner();
+  const series = isSeriesOver() ? ' THE SERIES' : '';
+  if (!winner) return isSeriesOver() ? 'SERIES TIED!' : 'TIE!';
+  const own = getOwnNumber();
+  if (!own) return isSeriesOver() ? `P${winner} WINS THE SERIES!` : `PLAYER ${winner} WINS!`;
+  return winner === own ? `YOU WIN${series}!` : `YOU LOSE${series}`;
+}
+
+function getMatchLines() {
+  const { finished, notes, wins } = matchResult;
+  const names = [1, 2].map(getPlayerName);
+  const tally = { text: `RACES WON  ${names[0]}:${wins[0]}  ${names[1]}:${wins[1]}`, color: C64.CYAN };
+  if (isSeriesOver()) return [tally];
+  return [
+    ...(finished ? [] : [{ text: 'NO FINISHERS: LONGEST DISTANCE WINS', color: C64.CYAN }]),
+    ...names.map((name, i) => ({ text: `${name}: ${notes[i]}`, color: C64.WHITE })),
+    level.singleCourse ? { text: level.name, color: C64.LIGHT_GREY } : tally,
+  ];
+}
+
 function handleFinishOrCrash(p1Status, p2Status) {
   if (gameMode === '1p_ai') {
     handlePilotRace(p1Status, p2Status);
@@ -2135,12 +2202,10 @@ function handleFinishOrCrash(p1Status, p2Status) {
     if (!raceWinner) {
       if (p1Status === 'crossed_finish' || glider.finished) {
         raceWinner = 1;
-        matchWinnerText = 'PLAYER 1 WINS!';
         showBanner(`P1 FINISHED! ${getLandingHint()}`, 3.5);
         announce(`Player 1 crossed finish! ${getLandingHint()}.`);
       } else if (p2Status === 'crossed_finish' || racer2.finished) {
         raceWinner = 2;
-        matchWinnerText = 'PLAYER 2 WINS!';
         showBanner(`P2 FINISHED! ${getLandingHint()}`, 3.5);
         announce(`Player 2 crossed finish! ${getLandingHint()}.`);
       }
@@ -2149,27 +2214,13 @@ function handleFinishOrCrash(p1Status, p2Status) {
     const p1Done = glider.state === 'crashed' || glider.state === 'landed';
     const p2Done = racer2.state === 'crashed' || racer2.state === 'landed';
 
-    if (raceWinner && ((raceWinner === 1 && p1Done) || (raceWinner === 2 && p2Done))) {
-      if (gameMode === 'net_2p' && netManager.role === 'host') {
-        netManager.send({ t: 'win', winner: matchWinnerText });
-      }
-      state = 'level_clear';
-      stateTimer = 0;
+    if (raceWinner ? (raceWinner === 1 ? p1Done : p2Done) : p1Done && p2Done) {
+      finishMatch();
       return;
     }
 
     if (p1Status === 'landed' || p2Status === 'landed') sidAudio.playTurn();
 
-    if (p1Done && p2Done && !raceWinner) {
-      summaryTitle = 'FLIGHT OVER';
-      summaryColor = C64.YELLOW;
-      summaryReason = `P1:${glider.state.toUpperCase()}  P2:${racer2.state.toUpperCase()}`;
-      if (gameMode === 'net_2p' && netManager.role === 'host') {
-        netManager.send({ t: 'summary', title: summaryTitle, reason: summaryReason });
-      }
-      state = 'flight_summary';
-      return;
-    }
     if (p1Status === 'crashed' || p1Status === 'landed') {
       showBanner(`P1 ${p1Status.toUpperCase()}!`, 1.8);
     } else if (p2Status === 'crashed' || p2Status === 'landed') {
@@ -2313,6 +2364,7 @@ function updatePlaying(dt) {
           dd: level.dustDevils,
         });
       }
+      glider.bestProgress = Math.max(glider.bestProgress, getProgress(glider));
       handleFinishOrCrash(p1Status, p2Status);
     } else {
       // Guest controls racer2 locally and smoothly extrapolates P1 between packets
@@ -2321,6 +2373,8 @@ function updatePlaying(dt) {
         glider.y += glider.vy * dt;
       }
       p2Status = updateHumanRacer(racer2, p1Keys, dt, 'P2', true);
+      racer2.bestProgress = Math.max(racer2.bestProgress, getProgress(racer2));
+      if (p2Status === 'crossed_finish') showBanner(`YOU FINISHED! ${getLandingHint()}`, 3.5);
       netSyncTimer -= dt;
       if (netSyncTimer <= 0) {
         netSyncTimer = 0.05;
@@ -2338,6 +2392,7 @@ function updatePlaying(dt) {
           leg: racer2.leg,
           st: racer2.state,
           er: racer2.endReason,
+          bp: racer2.bestProgress,
           fin: racer2.finished,
           w: getWingKind(getWingFor(racer2)),
         });
@@ -2360,6 +2415,9 @@ function updatePlaying(dt) {
       (racer2.state === 'flying' || racer2.state === 'falling' || racer2.state === 'crashing')
     ) {
       p2Status = updateHumanRacer(racer2, p2Keys, dt, 'P2', false);
+    }
+    if (gameMode === '2p_sim') {
+      for (const r of [glider, racer2]) r.bestProgress = Math.max(r.bestProgress, getProgress(r));
     }
 
     if (gameMode === '1p_ai' && racer2.ai && !isDown(racer2)) {
@@ -2738,9 +2796,7 @@ function render() {
     const distMeters = Math.max(0, Math.round(glider.maxReachX - CLIFF_X));
     const actionWord = isMobileDevice() ? 'GO' : 'SPACE';
     let nextPrompt;
-    if (gameMode === 'net_2p' && netManager.role === 'guest') {
-      nextPrompt = 'WAITING FOR HOST...';
-    } else if (lives <= 0 || gameMode === '2p_sim' || gameMode === 'net_2p') {
+    if (lives <= 0) {
       nextPrompt = `PRESS ${actionWord} TO PLAY AGAIN`;
     } else {
       nextPrompt = `PRESS ${actionWord} (${lives} ${lives === 1 ? 'GLIDER' : 'GLIDERS'} LEFT)`;
@@ -2778,17 +2834,19 @@ function render() {
       if (state === 'level_clear') lines.push({ text: `PRESS ${word} TO CONTINUE`, color: C64.YELLOW });
       drawOverlayBox(pilotResult.title, lines, pilotResult.color);
     }
+  } else if (matchResult && hasSecondGlider() && (state === 'level_clear' || state === 'victory')) {
+    const winner = getMatchWinner();
+    const own = getOwnNumber();
+    const word = isMobileDevice() ? 'GO' : 'SPACE';
+    const next =
+      own === 2 ? 'WAITING FOR HOST...' : `PRESS ${word} TO ${state === 'victory' ? 'RACE AGAIN' : 'CONTINUE'}`;
+    drawOverlayBox(
+      getMatchTitle(),
+      [...getMatchLines(), { text: next, color: C64.YELLOW }],
+      !winner ? C64.CYAN : own && winner !== own ? C64.LIGHT_RED : C64.LIGHT_GREEN
+    );
   } else if (state === 'level_clear') {
-    if (gameMode === '2p_sim' || gameMode === 'net_2p') {
-      drawOverlayBox(
-        matchWinnerText,
-        [
-          { text: `ELAPSED TIME: ${formatTime(elapsedTime)}`, color: C64.WHITE },
-          { text: level.singleCourse ? 'COURSE COMPLETE!' : 'NEXT COURSE LOADING...', color: C64.CYAN },
-        ],
-        C64.LIGHT_GREEN
-      );
-    } else if (gameMode === '2p_turn') {
+    if (gameMode === '2p_turn') {
       drawOverlayBox(
         matchWinnerText,
         [
@@ -2862,7 +2920,7 @@ function loop(now) {
     elapsed += dt;
     if (!(gameMode === 'net_2p' && netManager.role === 'guest')) {
       stateTimer += dt;
-      if (stateTimer >= (gameMode === '1p_ai' ? 8 : 2.4)) startNextLevel();
+      if (stateTimer >= (hasSecondGlider() ? 8 : 2.4)) startNextLevel();
     }
   } else {
     elapsed += dt;
