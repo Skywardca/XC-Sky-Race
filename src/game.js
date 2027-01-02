@@ -62,6 +62,12 @@ const btnNetJoin = document.getElementById('btn-net-join');
 const btnNetCancel = document.getElementById('btn-net-cancel');
 const netCodeInput = document.getElementById('net-code-input');
 const netStatus = document.getElementById('net-status');
+const netChat = document.getElementById('net-chat');
+const netChatLog = document.getElementById('net-chat-log');
+const netChatForm = document.getElementById('net-chat-form');
+const netChatInput = document.getElementById('net-chat-input');
+const netReadyYou = document.getElementById('net-ready-you');
+const netReadyOther = document.getElementById('net-ready-other');
 const guideDialog = document.getElementById('guide-dialog');
 const btnGuideClose = document.getElementById('btn-guide-close');
 const btnGuideCloseTop = document.getElementById('btn-guide-close-top');
@@ -401,6 +407,8 @@ let summaryTitle = '';
 let summaryColor = C64.YELLOW;
 let summaryReason = '';
 let netSyncTimer = 0;
+let netSyncCount = 0;
+const THERMAL_SYNC_EVERY = 3; // Thermals are most of the data, so only every third update carries them
 let spectateTimer = 0;
 let impactPuffs = [];
 
@@ -696,6 +704,7 @@ function startNewGame() {
   if (gameMode === 'net_2p' && netManager.role === 'host') {
     netManager.send({
       t: 'init',
+      step: startReadyStep(),
       lvl: levelIndex,
       vario: varioMode,
       diffIdx: selectedDiffIdx,
@@ -723,7 +732,7 @@ function startNextLevel() {
     state = 'victory';
     stateTimer = 0;
     if (gameMode === 'net_2p' && netManager.role === 'host') {
-      netManager.send({ t: 'victory' });
+      netManager.send({ t: 'victory', step: startReadyStep() });
     }
     announce(
       matchResult
@@ -742,6 +751,7 @@ function startNextLevel() {
   if (gameMode === 'net_2p' && netManager.role === 'host') {
     netManager.send({
       t: 'init',
+      step: startReadyStep(),
       lvl: levelIndex,
       vario: varioMode,
       diffIdx: selectedDiffIdx,
@@ -787,7 +797,7 @@ function launchRacers() {
   }
 
   if (gameMode === 'net_2p' && netManager.role === 'host') {
-    netManager.send({ t: 'launch', wind: level.windX, windSeed: level.windSeed });
+    netManager.send({ t: 'launch', wind: level.windX, windSeed: level.windSeed, clouds: level.clouds });
   }
 
   sidAudio.playTurn();
@@ -803,19 +813,37 @@ function launchRacers() {
   announce('Launched!');
 }
 
+let pausedByOther = false;
+let remotePauseMs = -Infinity; // When the other player last paused or resumed a network race
+
+function showPauseButton() {
+  btnPause.setAttribute('aria-pressed', String(state === 'paused'));
+  btnPause.textContent = state === 'paused' ? 'RESUME' : 'PAUSE';
+}
+
+function setPaused(on, byOther = false) {
+  if (on ? state !== 'playing' || glider.state === 'ready' : state !== 'paused') return false;
+  state = on ? 'paused' : 'playing';
+  pausedByOther = byOther;
+  showPauseButton();
+  announce(`${byOther ? 'The other pilot' : 'Game'} ${on ? 'paused' : 'resumed'}${byOther ? ' the race' : ''}.`);
+  if (!on) canvas.focus();
+  return true;
+}
+
+// In a network race either player can pause or resume, for both
 function togglePause() {
-  if (state === 'playing' && glider.state !== 'ready') {
-    state = 'paused';
-    btnPause.setAttribute('aria-pressed', 'true');
-    btnPause.textContent = 'RESUME';
-    announce('Game paused.');
-  } else if (state === 'paused') {
-    state = 'playing';
-    btnPause.setAttribute('aria-pressed', 'false');
-    btnPause.textContent = 'PAUSE';
-    announce('Game resumed.');
-    canvas.focus();
-  }
+  // Both reaching for the key at once must not undo each other
+  if (gameMode === 'net_2p' && performance.now() - remotePauseMs < 600) return;
+  const on = state !== 'paused';
+  if (setPaused(on) && gameMode === 'net_2p') netManager.send({ t: 'pause', on });
+}
+
+function receivePause(on) {
+  if (!setPaused(on, true)) return;
+  remotePauseMs = performance.now();
+  sidAudio.playTurn();
+  if (!on) showBanner('OTHER PILOT RESUMED', 1.5);
 }
 
 // Show the chosen course behind the menu
@@ -1123,6 +1151,7 @@ window.addEventListener('pageshow', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
+  if (netChat.contains(e.target)) return; // Typing a message
 
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
     e.preventDefault();
@@ -1186,6 +1215,13 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
+  if (isNetWaiting() && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    if (e.key === ' ') setReady(true);
+    else netChatInput.focus();
+    return;
+  }
+
   // Player 1 controls (Arrow keys; controls racer2 when acting as Network Guest!)
   const localRacer = gameMode === 'net_2p' && netManager.role === 'guest' ? racer2 : glider;
   const localIsP1 = !(gameMode === 'net_2p' && netManager.role === 'guest');
@@ -1237,7 +1273,7 @@ window.addEventListener('keydown', (e) => {
       continueAfterSummary();
     } else if (state === 'turn_handoff') {
       beginPlayer2Turn();
-    } else if (state === 'level_clear' && hasSecondGlider() && getOwnNumber() !== 2) {
+    } else if (state === 'level_clear' && hasSecondGlider()) {
       startNextLevel();
     } else if (isWatchingPilot()) {
       skipPilotFlight();
@@ -1272,7 +1308,7 @@ window.addEventListener('keyup', (e) => {
   else if (k === 's') p2Keys.down = false;
 });
 
-btnStart.addEventListener('click', startNewGame);
+btnStart.addEventListener('click', () => (isNetWaiting() ? setReady(true) : startNewGame()));
 btnPause.addEventListener('click', togglePause);
 if (btnMenu) btnMenu.addEventListener('click', returnToMenu);
 if (btnWing) btnWing.addEventListener('click', toggleWingType);
@@ -1325,6 +1361,10 @@ function handleActionTrigger() {
   lastActionTriggerMs = now;
 
   sidAudio.ensureContext();
+  if (isNetWaiting()) {
+    setReady(true);
+    return;
+  }
   if (
     state === 'title' ||
     state === 'game_over' ||
@@ -1342,7 +1382,7 @@ function handleActionTrigger() {
     continueAfterSummary();
   } else if (state === 'turn_handoff') {
     beginPlayer2Turn();
-  } else if (state === 'level_clear' && hasSecondGlider() && getOwnNumber() !== 2) {
+  } else if (state === 'level_clear' && hasSecondGlider()) {
     startNextLevel();
   } else if (isWatchingPilot()) {
     skipPilotFlight();
@@ -1459,6 +1499,9 @@ netManager.onConnected = (role) => {
   if (netDialog && netDialog.open) netDialog.close();
   gameMode = 'net_2p';
   remoteWingType = 'hang';
+  netChatLog.replaceChildren();
+  netChatInput.value = '';
+  startReadyStep(0);
   if (role === 'host') {
     startNewGame();
   } else {
@@ -1471,7 +1514,7 @@ netManager.onConnected = (role) => {
     seedHazards();
     resetAllRacers();
     state = 'playing';
-    announce('Connected as Player 2! Waiting for Host to launch.');
+    announce('Connected as Player 2! Press Space when you are ready.');
   }
 };
 
@@ -1479,8 +1522,125 @@ netManager.onDisconnected = () => {
   if (gameMode === 'net_2p' && state !== 'title') {
     showBanner('OPPONENT DISCONNECTED', 2.5);
     state = 'title';
+    showPauseButton();
   }
 };
+
+// Between network races both players must say they are ready before the game moves on: to launch, and to leave
+// a result. The host counts these waits, so a late message about an earlier one is ignored
+const CHAT_MAX_LENGTH = 200;
+const CHAT_KEPT = 60;
+const ready = { you: false, other: false };
+let readyStep = 0;
+
+function isNetWaiting() {
+  if (gameMode !== 'net_2p' || !netManager.isConnected()) return false;
+  return (state === 'playing' && glider.state === 'ready') || state === 'level_clear' || state === 'victory';
+}
+
+function startReadyStep(step = readyStep + 1) {
+  readyStep = step;
+  ready.you = false;
+  ready.other = false;
+  showReady();
+  return readyStep;
+}
+
+function showReady() {
+  netReadyYou.textContent = `YOU: ${ready.you ? 'READY' : 'NOT READY'}`;
+  netReadyOther.textContent = `OTHER PILOT: ${ready.other ? 'READY' : 'NOT READY'}`;
+  netReadyYou.classList.toggle('is-ready', ready.you);
+  netReadyOther.classList.toggle('is-ready', ready.other);
+}
+
+function setReady(on) {
+  if (!isNetWaiting() || ready.you === on) return;
+  ready.you = on;
+  showReady();
+  sidAudio.playTurn();
+  netManager.send({ t: 'ready', on, step: readyStep });
+  if (on) canvas.focus();
+  startWhenBothReady();
+}
+
+function receiveReady(msg) {
+  if (msg.step !== readyStep || !isNetWaiting()) return;
+  ready.other = Boolean(msg.on);
+  showReady();
+  if (ready.other) {
+    sidAudio.playThermalLift(3);
+    announce('The other pilot is ready. Press Space when you are.');
+  }
+  startWhenBothReady();
+}
+
+function startWhenBothReady() {
+  if (netManager.role !== 'host' || !ready.you || !ready.other) return;
+  if (state === 'playing') launchRacers();
+  else if (state === 'level_clear') startNextLevel();
+  else startNewGame();
+}
+
+function getReadyPrompt() {
+  if (ready.you) return 'READY! WAITING FOR OTHER PILOT';
+  const word = isMobileDevice() ? 'GO' : 'SPACE';
+  return ready.other ? `OTHER PILOT IS READY: PRESS ${word}` : `PRESS ${word} WHEN READY`;
+}
+
+function addChatLine(who, text) {
+  const line = document.createElement('p');
+  const name = document.createElement('strong');
+  name.textContent = `${who}: `;
+  name.className = who === 'YOU' ? 'chat-you' : 'chat-other';
+  line.append(name, text);
+  netChatLog.append(line);
+  while (netChatLog.childElementCount > CHAT_KEPT) netChatLog.firstElementChild.remove();
+  netChatLog.scrollTop = netChatLog.scrollHeight;
+}
+
+function receiveChat(text) {
+  if (typeof text !== 'string' || !text.trim()) return;
+  addChatLine('OTHER PILOT', text.trim().slice(0, CHAT_MAX_LENGTH));
+  sidAudio.playTone(880, 0.09, 'triangle', 0.2);
+  sidAudio.playTone(1175, 0.12, 'triangle', 0.2, 0.09);
+}
+
+netChatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = netChatInput.value.trim();
+  if (!text) {
+    canvas.focus();
+    return;
+  }
+  netManager.send({ t: 'chat', text });
+  addChatLine('YOU', text);
+  netChatInput.value = '';
+  netChatInput.focus();
+});
+
+netChatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    canvas.focus();
+  } else if (e.key === ' ' && !netChatInput.value) {
+    e.preventDefault(); // Nothing typed, so this is the ready key
+    if (!e.repeat) setReady(true);
+  }
+});
+
+// Nobody should be launched halfway through a sentence
+netChatInput.addEventListener('input', () => {
+  if (netChatInput.value.trim()) setReady(false);
+});
+
+// The message window is only there while the players wait
+function updateNetChat() {
+  const show = isNetWaiting();
+  if (netChat.hidden !== show) return;
+  const hadFocus = netChat.contains(document.activeElement);
+  netChat.hidden = !show;
+  if (show) netChatLog.scrollTop = netChatLog.scrollHeight;
+  else if (hadFocus) canvas.focus();
+}
 
 function blendNetCoord(current, target) {
   if (typeof target !== 'number') return current;
@@ -1515,9 +1675,18 @@ netManager.onMessage = (msg) => {
     else seedHazards();
     resetAllRacers();
     state = 'playing';
+    showPauseButton();
+    startReadyStep(msg.step);
+  } else if (msg.t === 'pause') {
+    receivePause(Boolean(msg.on));
+  } else if (msg.t === 'ready') {
+    receiveReady(msg);
+  } else if (msg.t === 'chat') {
+    receiveChat(msg.text);
   } else if (msg.t === 'launch') {
     if (typeof msg.wind === 'number') level.windX = msg.wind;
     if (typeof msg.windSeed === 'number') level.windSeed = msg.windSeed;
+    if (Array.isArray(msg.clouds)) level.clouds = msg.clouds; // They drift while the players wait
     const startX = CLIFF_X + 6;
     getLocalRacer().wing = wingType;
     const startVx = getWingSpecs(getLocalRacer()).trimSpeed - 1 + getWindAt(level, startX);
@@ -1581,9 +1750,11 @@ netManager.onMessage = (msg) => {
   } else if (msg.t === 'result' && netManager.role === 'guest' && msg.result) {
     if (msg.result.finished) sidAudio.playGoalFanfare();
     showMatchResult(msg.result);
+    startReadyStep(msg.step);
   } else if (msg.t === 'victory') {
     state = 'victory';
     stateTimer = 0;
+    startReadyStep(msg.step);
   }
 };
 
@@ -1695,6 +1866,11 @@ function updateThermalsAndHazards(dt) {
     thermalSpawnTimer = (diff.thermalIntervalMin + Math.random() * 2.5) / (level.thermalRate || 1);
   }
 
+  moveThermalsAndHazards(dt);
+}
+
+// Also run by a player who has joined a network race, to keep things moving between the host's updates
+function moveThermalsAndHazards(dt) {
   for (let i = level.thermals.length - 1; i >= 0; i--) {
     const th = level.thermals[i];
     if (!th.visible) {
@@ -2138,7 +2314,7 @@ function finishMatch() {
     return `${flew[i]}M${isDown(r) ? '' : ' (STILL FLYING)'}`;
   });
   const result = { winner, finished: raceWinner > 0, time: elapsedTime, notes, wins: [...matchWins] };
-  if (gameMode === 'net_2p') netManager.send({ t: 'result', result });
+  if (gameMode === 'net_2p') netManager.send({ t: 'result', result, step: startReadyStep() });
   showMatchResult(result);
 }
 
@@ -2147,6 +2323,7 @@ function showMatchResult(result) {
   elapsedTime = result.time;
   state = level.singleCourse ? 'victory' : 'level_clear';
   stateTimer = 0;
+  showPauseButton();
   announce(`${getMatchTitle()} ${getMatchLines().map((l) => l.text).join('. ')}`);
 }
 
@@ -2297,9 +2474,8 @@ function handleFinishOrCrash(p1Status, p2Status) {
 function updatePlaying(dt) {
   updateClouds(dt);
   const isGuestNet = gameMode === 'net_2p' && netManager.role === 'guest';
-  if (!isGuestNet) {
-    updateThermalsAndHazards(dt);
-  }
+  if (isGuestNet) moveThermalsAndHazards(dt);
+  else updateThermalsAndHazards(dt);
 
   if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
   if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt);
@@ -2360,8 +2536,7 @@ function updatePlaying(dt) {
             fin: glider.finished,
             w: getWingKind(getWingFor(glider)),
           },
-          th: level.thermals,
-          dd: level.dustDevils,
+          ...(netSyncCount++ % THERMAL_SYNC_EVERY === 0 ? { th: level.thermals, dd: level.dustDevils } : {}),
         });
       }
       glider.bestProgress = Math.max(glider.bestProgress, getProgress(glider));
@@ -2609,8 +2784,9 @@ function drawOffscreenIndicator(racer, label, color) {
 }
 
 function drawOverlayBox(title, lines, titleColor = C64.YELLOW, rowH = 12) {
-  const boxH = Math.max(122, 40 + lines.length * rowH);
-  const boxY = Math.max(HUD_H + 4, Math.round((SCREEN_H + HUD_H - boxH) / 2));
+  // Leave the bottom of the screen for the message window
+  const boxH = netChat.hidden ? Math.max(122, 40 + lines.length * rowH) : 38 + lines.length * rowH;
+  const boxY = netChat.hidden ? Math.max(HUD_H + 4, Math.round((SCREEN_H + HUD_H - boxH) / 2)) : HUD_H + 4;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.84)';
   ctx.fillRect(24, boxY, SCREEN_W - 48, boxH);
   ctx.fillStyle = C64.LIGHT_BLUE;
@@ -2686,9 +2862,7 @@ function render() {
     const actionWord = isMobileDevice() ? 'GO' : 'SPACE';
     let readyLabel = `PRESS ${actionWord} TO LAUNCH`;
     if (gameMode === '2p_turn') readyLabel = `PLAYER ${turnPlayer}: PRESS ${actionWord}`;
-    else if (gameMode === 'net_2p' && netManager.role === 'guest') {
-      readyLabel = 'WAITING FOR HOST TO LAUNCH';
-    }
+    else if (gameMode === 'net_2p') readyLabel = getReadyPrompt();
     drawPixelText(ctx, readyLabel, SCREEN_W / 2, 74, blink ? C64.YELLOW : C64.WHITE, 1, 'center', C64.BLACK);
     if (level.tagline) {
       drawPixelText(ctx, level.tagline, SCREEN_W / 2, 60, C64.WHITE, 1, 'center', C64.BLACK);
@@ -2779,7 +2953,11 @@ function render() {
     ctx.strokeRect(qx + 0.5, qy + 0.5, 13, 12);
     drawPixelText(ctx, '?', qx + 7, qy + 3, C64.YELLOW, 1, 'center');
   } else if (state === 'paused') {
-    drawOverlayBox('PAUSED', [{ text: 'PRESS SPACE TO RESUME', color: C64.CYAN }]);
+    const lines = [{ text: `PRESS ${isMobileDevice() ? 'GO' : 'SPACE'} TO RESUME`, color: C64.CYAN }];
+    if (gameMode === 'net_2p') {
+      lines.unshift({ text: pausedByOther ? 'BY THE OTHER PILOT' : 'FOR BOTH PILOTS', color: C64.WHITE });
+    }
+    drawOverlayBox('PAUSED', lines);
   } else if (state === 'turn_handoff') {
     drawOverlayBox(
       'PLAYER 1 DONE',
@@ -2838,8 +3016,7 @@ function render() {
     const winner = getMatchWinner();
     const own = getOwnNumber();
     const word = isMobileDevice() ? 'GO' : 'SPACE';
-    const next =
-      own === 2 ? 'WAITING FOR HOST...' : `PRESS ${word} TO ${state === 'victory' ? 'RACE AGAIN' : 'CONTINUE'}`;
+    const next = own ? getReadyPrompt() : `PRESS ${word} TO ${state === 'victory' ? 'RACE AGAIN' : 'CONTINUE'}`;
     drawOverlayBox(
       getMatchTitle(),
       [...getMatchLines(), { text: next, color: C64.YELLOW }],
@@ -2918,7 +3095,7 @@ function loop(now) {
     }
   } else if (state === 'level_clear' && gameMode !== '2p_turn') {
     elapsed += dt;
-    if (!(gameMode === 'net_2p' && netManager.role === 'guest')) {
+    if (gameMode !== 'net_2p') {
       stateTimer += dt;
       if (stateTimer >= (hasSecondGlider() ? 8 : 2.4)) startNextLevel();
     }
@@ -2926,6 +3103,7 @@ function loop(now) {
     elapsed += dt;
   }
 
+  updateNetChat();
   render();
   requestAnimationFrame(loop);
 }

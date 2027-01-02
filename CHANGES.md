@@ -116,7 +116,11 @@ Custom gliders and courses are stored in the browser that made them. Nothing is 
 - Every race between two players now has a winner, and the result stays on screen until the next race. Before, nobody was named if neither player finished.
 - First across the line wins. If nobody finishes, the longest distance wins, as against the virtual pilot.
 - In a network race each player sees YOU WIN or YOU LOSE. In a series, the races won are counted.
-- Only the host can start the next network race.
+- In a network race, both players press **SPACE** when they are ready: before each launch, and to move on from each result. When one is ready, the other hears a chime and sees OTHER PILOT IS READY. Before, only the host could start, and the joining player had no way to say they were ready.
+- While the players wait there is a message window at the bottom of the screen. **ENTER** starts and sends a message, and **ESC** leaves the window. Starting to write takes back your READY, so nobody is launched halfway through a sentence. Messages go straight to the other player and are not kept.
+- Pausing a network race now pauses it for both players, and either can resume. Before, only your own game stopped while the other player flew on.
+- Results of a network series no longer move on by themselves after 8 seconds.
+- Thermals are sent 5 times a second instead of 15, to save data on the relay. The other player's game moves them in between.
 - The host's course, difficulty and vario setting apply to both players. Each player chooses their own glider and control mode.
 
 ## Where to look in the code
@@ -124,7 +128,7 @@ Custom gliders and courses are stored in the browser that made them. Nothing is 
 | File | What changed |
 |---|---|
 | `src/levels.js` | `WINGS` table, `getPolarSink`, the new `COURSES` list, lakes and wind limits |
-| `src/game.js` | Wing, units and control settings; `updateSetSpeed`; flight code in `updateHumanRacer`; lakes; racing the pilot; glider and course lists (`createLibrary`); `flyCourse`, used by Check Course |
+| `src/game.js` | Wing, units and control settings; `updateSetSpeed`; flight code in `updateHumanRacer`; lakes; racing the pilot; glider and course lists (`createLibrary`); `flyCourse`, used by Check Course; READY and messages in network races (`setReady`, `receiveChat`) |
 | `src/pilot.js` | New: the virtual pilot |
 | `src/gliders.js`, `src/courses.js` | New: file formats, limits and storage for custom gliders and courses |
 | `src/workshop.js`, `src/course-editor.js`, `src/course-check.js` | New: the Workshop page |
@@ -134,13 +138,13 @@ Custom gliders and courses are stored in the browser that made them. Nothing is 
 | `src/net.js`, `src/relay-settings.js` | A relay server of your own can be set, and a failed connection now says why |
 | `src/audio.js`, `src/palette.js`, `src/peerjs.min.js` | Nothing |
 
-Network messages now include each player's wing and the course. If the host picks a custom course, it is sent to the other player. A custom glider is not sent: the other player sees it as an ordinary hang glider or paraglider. Both players should run this same version.
+Network messages now include each player's wing and the course. If the host picks a custom course, it is sent to the other player. A custom glider is not sent: the other player sees it as an ordinary hang glider or paraglider. Both players must run this same version: with an older one on either side, the race cannot start.
 
 ## Not tested yet
 
 - Touch controls on a phone or tablet
 
-Network races have worked between two homes, using a relay server. The new race results have only been tested on one computer.
+Network races have worked between two homes, using a relay server. The new race results, READY, message window and shared pause have only been tested on one computer, over a simulated link.
 
 The two-player modes on one computer have only been checked for errors, not played properly.
 

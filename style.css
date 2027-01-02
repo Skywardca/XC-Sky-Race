@@ -499,6 +499,95 @@ kbd {
   gap: 8px;
 }
 
+/* Message window between network races, over the bottom of the picture */
+.net-chat {
+  position: absolute;
+  left: 7.5%;
+  right: 7.5%;
+  bottom: 1.5%;
+  height: 29%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  background: rgba(13, 11, 26, 0.9);
+  border: 2px solid var(--c64-light-blue);
+  border-radius: 4px;
+  font-size: clamp(0.7rem, 1.1vw, 1rem);
+  color: #ffffff;
+}
+
+.net-chat[hidden] {
+  display: none;
+}
+
+.net-chat-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  font-weight: 700;
+  color: #cfc6b6;
+}
+
+.net-chat-status .is-ready {
+  color: #9ae29b;
+}
+
+.net-chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.net-chat-log p {
+  margin: 0;
+}
+
+.chat-you {
+  color: var(--c64-focus);
+}
+
+.chat-other {
+  color: #8fd3da;
+}
+
+.net-chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+#net-chat-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 3px 8px;
+  background: #231f3a;
+  color: #ffffff;
+  border: 1px solid var(--c64-light-blue);
+  border-radius: 4px;
+}
+
+.net-chat-form button {
+  min-height: 0;
+  font-size: inherit;
+  padding: 2px 10px;
+}
+
+@media (pointer: coarse) and (orientation: landscape), (max-height: 520px) and (orientation: landscape) {
+  /* Between the touch buttons */
+  .net-chat {
+    left: 14%;
+    right: 14%;
+    height: 33%;
+    gap: 2px;
+    padding: 3px 6px;
+    font-size: 0.68rem;
+  }
+}
+
 /* User Guide Dialog */
 .guide-dialog {
   max-width: min(94vw, 560px);

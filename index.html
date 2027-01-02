@@ -36,6 +36,18 @@
     <main class="screen-housing">
       <div class="crt-frame">
         <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="XC Sky Race game screen. Use Left and Right arrow keys to turn the glider, Up and Down arrows to adjust pitch, and Space or Enter to launch." style="image-rendering: auto;"></canvas>
+        <section id="net-chat" class="net-chat" aria-label="Messages between pilots" hidden>
+          <div class="net-chat-status" role="status">
+            <span id="net-ready-you">YOU: NOT READY</span>
+            <span id="net-ready-other">OTHER PILOT: NOT READY</span>
+          </div>
+          <div id="net-chat-log" class="net-chat-log" role="log" tabindex="0" aria-label="Messages"></div>
+          <form id="net-chat-form" class="net-chat-form">
+            <label for="net-chat-input" class="visually-hidden">Message to the other pilot</label>
+            <input id="net-chat-input" type="text" maxlength="200" placeholder="ENTER: write a message" autocomplete="off" enterkeyhint="send">
+            <button type="submit">SEND</button>
+          </form>
+        </section>
       </div>
 
       <div class="touch-controls" aria-label="Touch game controls">
@@ -127,6 +139,11 @@
           <section class="guide-section">
             <h3>RACE THE VIRTUAL PILOT</h3>
             <p>Choose <strong>1P VS PILOT</strong> and set its skill with <strong>PILOT</strong> on the main menu: <strong>Club</strong>, <strong>Sport</strong>, or <strong>Comp</strong>. It flies the same wing as you, with the same physics, and only knows what you could see or feel yourself: what is on its own screen, or in Vario Mode the birds and any lift it flies through. First across the finish wins; if nobody finishes, the longest distance wins. <code>GAP</code> shows how far ahead (+) or behind (-) you are, and the white mark on the progress bar is the pilot.</p>
+          </section>
+
+          <section class="guide-section">
+            <h3>NETWORK 2P RACE</h3>
+            <p>One player hosts and gives the other the room code. Before each launch, and after each result, both players press <code>SPACE</code> when ready; you hear a chime and see a notice when the other pilot is ready. While you wait there is a message window: press <code>ENTER</code> or click it to write, <code>ENTER</code> again to send, and <code>ESC</code> to leave it. If you start writing after saying you are ready, you are marked not ready until you press <code>SPACE</code> again. During a race, <code>SPACE</code> pauses it for both of you, and either player can resume.</p>
           </section>
 
           <section class="guide-section">
